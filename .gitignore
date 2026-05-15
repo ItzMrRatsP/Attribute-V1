@@ -1,0 +1,5 @@
+# Folders to ignore for commits
+Packages
+
+# Files to ignore for commits
+*.lock
