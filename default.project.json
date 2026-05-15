@@ -1,4 +1,7 @@
 {
     "name": "Attribute-Plus-Plugin",
-    "tree": {}
+    "tree": {
+        "$className": "DataModel",
+        "Attribute-Plus": {}
+    }
 }
