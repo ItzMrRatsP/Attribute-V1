@@ -1,6 +1,6 @@
 <p align="center"><img src="./icons/Attribute.png" width="100" height="100"></p>
 
-### Attributes Plus
+<h1 align="center">Attributes Plus</h1>
 Attribute Plus is a Roblox plugin that makes managing attributes much easier. It allows you to quickly copy, paste, and edit attributes, change attribute types, and organize everything more efficiently. Unlike Roblox’s default attribute editor, which can be difficult and inconvenient to work with, Attribute Plus provides a faster and more user-friendly experience.
 
 <p align="center">Copyright (c) 2021 Sleitlon. All rights reserved.</p>
