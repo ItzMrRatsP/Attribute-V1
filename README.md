@@ -1,6 +1,5 @@
+<p align="center"><img src="./icons/emoji.png" width="100" height="100"></p>
 ### Attribute Plus
-Plugin created by [@ItzMrRatsP](https://github.com/ItzMrRatsP)
-
 
 
 <p align="center">Copyright (c) 2021 Sleitlon. All rights reserved.</p>
