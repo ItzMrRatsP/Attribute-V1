@@ -1,6 +1,4 @@
 return {
-	maxRetriesBeforeExhaust = 3,
+	number_type = 3,
 	silence = false,
-	automaticallyCopyAttributes = false,
-	float = false,
 }

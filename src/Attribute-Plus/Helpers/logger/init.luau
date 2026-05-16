@@ -1,4 +1,6 @@
+local Fusion = require(script.Parent.Parent.Packages.Fusion)
 local logTypes = require(script.logTypes)
+local settings = require(script.Parent.Parent.Modules.settings)
 local logsLevel = {
 	print,
 	warn,
@@ -13,6 +15,11 @@ type log = {
 local outputStringFormat = "[Attribute Plus]: %+s"
 
 return function(logType: string, ...)
+	-- Silenced the settings
+	if Fusion.peek(settings).silence then
+		return
+	end
+
 	local logMessage = logTypes[logType] :: log?
 
 	local formatString = string.format(

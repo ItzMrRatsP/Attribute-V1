@@ -13,7 +13,7 @@ local TAB_SIZE_REDUCE = 0.02
 local peek = Fusion.peek
 
 return function(mainScope: types.scope, tabs: { types.tabs }): Frame
-	local openTab = mainScope:Value("home")
+	local openTab = mainScope:Value("Instances")
 	return mainScope:New("Frame") {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
@@ -46,11 +46,14 @@ return function(mainScope: types.scope, tabs: { types.tabs }): Frame
 								Text = tab.id,
 
 								BackgroundColor3 = scope:Spring(
-									scope:Computed(function(use)
-										return if use(openTab) == tab.id
-											then studioColors.MainButton
-											else studioColors.Button
-									end),
+									scope:Computed(
+										function(use)
+											return if use(openTab)
+													== tab.id
+												then studioColors.MainButton
+												else studioColors.Button
+										end
+									),
 
 									SPEED,
 									DAMPING
@@ -109,7 +112,7 @@ return function(mainScope: types.scope, tabs: { types.tabs }): Frame
 								},
 							}
 
-							return tostring(k), button
+							return k, button
 						end
 					),
 				},
@@ -137,9 +140,11 @@ return function(mainScope: types.scope, tabs: { types.tabs }): Frame
 								scope:New("Frame") {
 									BackgroundTransparency = 1,
 									Size = UDim2.fromScale(1, 1),
-									Visible = scope:Computed(function(use)
-										return use(openTab) == value.id
-									end),
+									Visible = scope:Computed(
+										function(use)
+											return use(openTab) == value.id
+										end
+									),
 
 									[Fusion.Children] = {
 										value.component(scope),

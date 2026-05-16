@@ -1,4 +1,5 @@
 local Fusion = require(script.Parent.Parent.Packages.Fusion)
+local settingsTab = require(script.Parent.Tabs.settingsTab)
 local tab = require(script.Parent.tab)
 return function(mainScope)
 	return mainScope:New("Frame") {
@@ -12,7 +13,7 @@ return function(mainScope)
 			-- },
 			tab(mainScope, {
 				{
-					id = "test",
+					id = "Instances",
 					component = function(scope)
 						return scope:New("Frame") {
 							Size = UDim2.fromScale(1, 1),
@@ -23,7 +24,7 @@ return function(mainScope)
 				},
 
 				{
-					id = "try",
+					id = "Attributes",
 					component = function(scope)
 						return scope:New("Frame") {
 							Size = UDim2.fromScale(1, 1),
@@ -31,6 +32,11 @@ return function(mainScope)
 							BackgroundColor3 = Color3.fromRGB(155, 56, 56),
 						}
 					end,
+				},
+
+				{
+					id = "Settings",
+					component = settingsTab,
 				},
 			}),
 		},

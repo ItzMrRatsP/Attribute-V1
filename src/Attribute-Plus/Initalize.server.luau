@@ -6,12 +6,15 @@ local logger = require(script.Parent.Helpers.logger)
 local main = require(script.Parent.Components.main)
 local meta = require(script.Parent.Modules.meta)
 local settings = require(script.Parent.Modules.settings)
+local types = require(script.Parent.Modules.types)
+
+local SETTING_KEY = "Attribute_Plus_Test_001"
 
 local toolbar = plugin:CreateToolbar(meta.name)
-local pluginSettings = plugin:GetSetting("Attribute-Plus-Settings")
+local pluginSettings = plugin:GetSetting(SETTING_KEY)
 
 local peek = Fusion.peek
-local scope = Fusion.scoped(Fusion)
+local scope = Fusion.scoped(Fusion) :: types.scope
 
 local enableAttributePlus = toolbar:CreateButton(
 	"enable_attribute_plus",
@@ -23,7 +26,7 @@ local enableAttributePlus = toolbar:CreateButton(
 local widget = plugin:CreateDockWidgetPluginGuiAsync(
 	"__attributes__",
 	DockWidgetPluginGuiInfo.new(
-		Enum.InitialDockState.Left,
+		Enum.InitialDockState.Right, -- Default, Docker should be at right instead of left
 		false,
 		false,
 		meta.widgetSize.x,
@@ -52,7 +55,7 @@ end
 
 local function onPluginUnloaded()
 	-- TODO: If silence is set to false, Then log the plugin destroyed output!
-	if not peek(settings).silence then logger("plugin_destroyed") end
+	logger("plugin_destroyed")
 
 	scope:doCleanup()
 	collection:Destroy()
@@ -68,3 +71,17 @@ else
 	-- Replace settings with default setting instead, To have base value.
 	plugin:SetSetting("Attribute-Plus-Settings", defaultSettings)
 end
+
+scope:Observer(settings):onBind(function()
+	local updatedSettings = peek(settings)
+	local success, err = pcall(function()
+		plugin:SetSetting(SETTING_KEY, updatedSettings)
+	end)
+
+	if not success then
+		logger("settings_save_failure", err)
+		return
+	end
+
+	logger("successfully_saved_settings")
+end)
