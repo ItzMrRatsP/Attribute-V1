@@ -1,5 +1,8 @@
 # Folders to ignore for commits
 Packages
+.vscode
 
 # Files to ignore for commits
 *.lock
+sourcemap.json
+selene.toml

@@ -2,11 +2,12 @@
     "name": "Attribute-Plus-Plugin",
     "tree": {
         "$className": "DataModel",
-        "Attribute-Plus": {
-            "$path": "src/Attribute-Plus",
-            "$className": "Folder",
-            "Packages": {
-                "$path": "Packages"
+        "ServerStorage": {
+            "Attribute-Plus": {
+                "Packages": {
+                    "$path": "Packages"
+                },
+                "$path": "src/Attribute-Plus"
             }
         }
     }

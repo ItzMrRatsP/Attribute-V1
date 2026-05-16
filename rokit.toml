@@ -5,6 +5,7 @@
 
 [tools]
 wally = "UpliftGames/wally@0.3.2"
-luau = "luau-lang/luau@0.721.0"
+wally-package-types = "JohnnyMorganz/wally-package-types@1.6.2"
 selene = "Kampfkarren/selene@0.30.1"
 StyLua = "JohnnyMorganz/StyLua@2.4.1"
+luau-lsp = "JohnnyMorganz/luau-lsp@1.67.0"
