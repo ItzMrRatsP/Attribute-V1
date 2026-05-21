@@ -16,11 +16,7 @@ export type Collector<T> = {
 	) -> (),
 	CleanUp: (self: Collector<T>, group: string?) -> (),
 	Destroy: (self: Collector<T>) -> (),
-	LinkGroupToInstance: (
-		self: Collector<T>,
-		obj: Instance?,
-		group: string?
-	) -> (),
+	LinkGroupToInstance: (self: Collector<T>, obj: Instance?, group: string?) -> (),
 	LinkToInstance: (self: Collector<T>, obj: Instance?) -> (),
 }
 
@@ -32,8 +28,7 @@ type CollectedObject<T, U> = {
 	index: any, -- It can be string or number
 }
 
-local NOT_FOUND_ERROR =
-	"%s not found in the objects, please provide valid index to remove"
+local NOT_FOUND_ERROR = "%s not found in the objects, please provide valid index to remove"
 local GROUP_NULL =
 	'Group "%s" does not exist. Verify the group name is correct and has been properly configured.'
 
@@ -43,8 +38,7 @@ local METHOD_NOT_EXIST =
 	"%s method doesn't exist as Private.CleanUp method, Please try to input valid Private.cleanUp method"
 local INVALID_METHOD =
 	"You need %s type for Private.cleanUp method of this object, But you're providing %s"
-local INVALID_OBJECT =
-	"The provided object is %s, Please provide an valid object"
+local INVALID_OBJECT = "The provided object is %s, Please provide an valid object"
 
 -- local DEFAULT_METHODS = {
 -- 	["Instance"] = "Destroy",
@@ -87,19 +81,27 @@ function Private.swoosh(collected: CollectedObject<Object, (Object) -> ()>)
 
 	if objectType == "Instance" then
 		local destroyMethod = (object :: Instance).Destroy
-		if destroyMethod then destroyMethod((object) :: Instance) end
+		if destroyMethod then
+			destroyMethod((object) :: Instance)
+		end
 	elseif objectType == "RBXScriptConnection" then
-		if not (object :: RBXScriptConnection).Connected then return end
+		if not (object :: RBXScriptConnection).Connected then
+			return
+		end
 
 		local disconnect = (object :: RBXScriptConnection).Disconnect
-		if disconnect then disconnect(object :: RBXScriptConnection) end
+		if disconnect then
+			disconnect(object :: RBXScriptConnection)
+		end
 	elseif objectType == "function" then
 		-- Call the function, Because in garbage collection we call function to clean it up.
 		(object :: emptyFunction)(object)
 	elseif objectType == "thread" then
 		-- If thread is dead, We don't need to cancel it because It's already cancelled.
 		local status = coroutine.status(object :: thread)
-		if status == "dead" then return end
+		if status == "dead" then
+			return
+		end
 
 		task.cancel(object :: thread)
 	end
@@ -127,11 +129,7 @@ function Collector.new<T>(): Collector<T>
 end
 
 -- index can act as group
-function Private:Add<T>(
-	object: T,
-	cleanupMethod: string?,
-	additional: { group: any?, index: any? }
-) -- need to have group and index
+function Private:Add<T>(object: T, cleanupMethod: string?, additional: { group: any?, index: any? }) -- need to have group and index
 	if not object then
 		Private.tell(INVALID_OBJECT, 3, typeof(object))
 		return
@@ -156,9 +154,7 @@ function Private:Add<T>(
 		end
 	else
 		if cleanupMethod then
-			local c = (object :: { [string]: any })[cleanupMethod] :: (
-					self: Instance
-				) -> ()
+			local c = (object :: { [string]: any })[cleanupMethod] :: (self: Instance) -> ()
 
 			if not c or typeof(c) ~= "function" then
 				Private.tell(METHOD_NOT_EXIST, 2, cleanupMethod)
@@ -173,9 +169,7 @@ function Private:Add<T>(
 		then additional.index
 		else #self._AssignedObjects + 1
 
-	local objectGroup = if additional and additional.group
-		then additional.group
-		else "Default"
+	local objectGroup = if additional and additional.group then additional.group else "Default"
 
 	local collectedTable = {
 		index = objectIndex,
@@ -186,7 +180,9 @@ function Private:Add<T>(
 
 	-- Set the index of that object to collectedTable
 	self._AssignedObjects[objectIndex] = collectedTable
-	if not objectGroup then return end
+	if not objectGroup then
+		return
+	end
 
 	-- This will make sure to always have "self.Groups[group]", And set it afterward if it didn't exist.
 	local ourGroup: { [any]: any } = self._Groups[objectGroup] or {}
@@ -264,6 +260,8 @@ end
 function Private:Destroy()
 	self:CleanUp()
 	table.clear(self)
+
+	self.__Destroyed = true
 end
 
 -- So there won't be any modifiction on the "Collector" table.

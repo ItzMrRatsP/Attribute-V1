@@ -1,0 +1,12 @@
+{
+    "name": "Attribute-Plus",
+    "tree": {
+        "$className": "Folder",
+        "Attribute-Plus": {
+            "Packages": {
+                "$path": "Packages"
+            },
+            "$path": "src/Attribute-Plus"
+        }
+    }
+}

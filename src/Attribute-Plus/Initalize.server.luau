@@ -56,8 +56,10 @@ end
 local function onPluginUnloaded()
 	-- TODO: If silence is set to false, Then log the plugin destroyed output!
 	logger("plugin_destroyed")
+	if collection.__Destroyed then
+		return
+	end
 
-	scope:doCleanup()
 	collection:Destroy()
 end
 
@@ -71,6 +73,9 @@ else
 	-- Replace settings with default setting instead, To have base value.
 	plugin:SetSetting("Attribute-Plus-Settings", defaultSettings)
 end
+
+-- Default enable
+widget.Enabled = peek(settings).enabledByDefault
 
 scope:Observer(settings):onBind(function()
 	local updatedSettings = peek(settings)

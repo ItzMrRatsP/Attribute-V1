@@ -1,16 +1,13 @@
-local settings =
-	require(script.Parent.Parent.Parent.Parent.Parent.Modules.settings)
-local studioColors =
-	require(script.Parent.Parent.Parent.Parent.Parent.Modules.studioColors)
+local settings = require(script.Parent.Parent.Parent.Parent.Parent.Modules.settings)
+local studioColors = require(script.Parent.Parent.Parent.Parent.Parent.Modules.studioColors)
 local types = require(script.Parent.Parent.Parent.Parent.Parent.Modules.types)
 
-local Fusion =
-	require(script.Parent.Parent.Parent.Parent.Parent.Packages.Fusion)
+local Fusion = require(script.Parent.Parent.Parent.Parent.Parent.Packages.Fusion)
 
 local peek = Fusion.peek
 
 return function(register: types.register)
-	register("number", function(scope: types.scope, key: string)
+	register("number", function(scope: types.scope, key: string, customClamp: number)
 		local text = scope:Value("")
 
 		return scope:New("TextBox") {
@@ -20,7 +17,8 @@ return function(register: types.register)
 			PlaceholderColor3 = studioColors.DimmedText,
 			PlaceholderText = "0",
 			BackgroundTransparency = 1,
-			Size = UDim2.fromScale(0.15, 0.5),
+			Size = UDim2.fromScale(0.1, 0.375),
+
 			Text = scope:Computed(function(use)
 				local updatedInt = use(settings)[key]
 				return updatedInt
@@ -40,14 +38,14 @@ return function(register: types.register)
 				local number = tonumber(sub)
 				local read = peek(settings)
 
-				read[key] = math.min(number, 255)
+				read[key] = math.min(number, customClamp or 255)
 				settings:set(read)
 			end,
 
 			[Fusion.Children] = {
-				scope:New("UICorner") {
-					CornerRadius = UDim.new(0.2, 0),
-				},
+				-- scope:New("UICorner") {
+				-- 	CornerRadius = UDim.new(0.2, 0),
+				-- },
 
 				scope:New("UIStroke") {
 					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,

@@ -12,22 +12,18 @@ type log = {
 	level: number,
 }
 
-local outputStringFormat = "[Attribute Plus]: %+s"
+local outputStringFormat = "[Attribute Plus]: %s"
 
 return function(logType: string, ...)
 	-- Silenced the settings
-	if Fusion.peek(settings).silence then
+	local peekSettings = Fusion.peek(settings)
+	if peekSettings.silence then
 		return
 	end
 
 	local logMessage = logTypes[logType] :: log?
+	local formatString = string.format(outputStringFormat, string.format(logMessage.message, ...))
+	local logLevel = math.min(peekSettings.logLevel, 3)
 
-	local formatString = string.format(
-		outputStringFormat,
-		string.format(logMessage.message, ...)
-	)
-	return debug.traceback(
-		logsLevel[logMessage.level](formatString),
-		logMessage.level
-	)
+	return debug.traceback(logsLevel[logLevel](formatString), logLevel)
 end
