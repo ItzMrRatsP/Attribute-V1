@@ -1,4 +1,3 @@
-local Fusion = require(script.Parent.Parent.Packages.Fusion)
 local logTypes = require(script.logTypes)
 local settings = require(script.Parent.Parent.Modules.settings)
 local logsLevel = {
@@ -14,9 +13,9 @@ type log = {
 
 local outputStringFormat = "[Attribute Plus]: %s"
 
-return function(logType: string, ...)
+return function(logType: string, ...): ()
 	-- Silenced the settings
-	local peekSettings = Fusion.peek(settings)
+	local peekSettings = settings()
 	if peekSettings.silence then
 		return
 	end

@@ -1,2 +1,2 @@
-local Fusion = require(script.Parent.Parent.Packages.Fusion)
-return Fusion.scoped(Fusion):Value(false)
+local Flux = require(script.Parent.Parent.Packages.Flux)
+return Flux(false)

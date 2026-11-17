@@ -1,4 +1,4 @@
-local Fusion = require(script.Parent.Parent.Parent.Packages.Fusion)
+local Flux = require(script.Parent.Parent.Parent.Packages.Flux)
 local collection = require(script.Parent.Parent.Parent.Modules.collection)
 local gameInstances = require(script.Parent.Parent.Parent.Modules.gameInstances)
 local icons = require(script.Parent.Parent.Parent.Modules.icons)
@@ -7,29 +7,31 @@ local searchPath = require(script.Parent.Parent.Parent.Modules.searchPath)
 local searchValue = require(script.Parent.Parent.Parent.Modules.searchValue)
 local settings = require(script.Parent.Parent.Parent.Modules.settings)
 local studioColors = require(script.Parent.Parent.Parent.Modules.studioColors)
-local types = require(script.Parent.Parent.Parent.Modules.types)
 
 local HEIGHT_PADDING = 30
 local PADDING = 5
 
-return function(scope: types.scope)
+const NEW = Flux.new
+const SPRING = Flux.spring
+
+return function()
 	-- local selection = scope:Value {}
 	local function createBind()
 		for _, path in searchPath do
-			local desc = Fusion.peek(settings).descendents
+			local desc = settings().descendents
 			local addedRBXSignal = if desc then path.DescendantAdded else path.ChildAdded
 			local removedRBXSignal = if desc then path.DescendantRemoving else path.ChildRemoved
 
 			collection:Collect(
 				addedRBXSignal:Connect(function(instance)
-					local att = Fusion.peek(searchValue)
+					local att = searchValue()
 
 					if att == "" then
 						return
 					end
 
 					print("Add to list!")
-					local readGameInstances = Fusion.peek(gameInstances)
+					local readGameInstances = gameInstances()
 					if instance:GetAttribute(att) then
 						table.insert(readGameInstances, instance)
 						gameInstances:set(readGameInstances)
@@ -41,12 +43,12 @@ return function(scope: types.scope)
 
 			collection:Collect(
 				removedRBXSignal:Connect(function(instance)
-					local att = Fusion.peek(searchValue)
+					local att = searchValue()
 					if att == "" then
 						return
 					end
 
-					local readGameInstances = Fusion.peek(gameInstances)
+					local readGameInstances = gameInstances()
 					if instance:GetAttribute(att) then
 						table.remove(readGameInstances, table.find(readGameInstances, instance))
 						gameInstances:set(readGameInstances)
@@ -59,7 +61,7 @@ return function(scope: types.scope)
 	end
 
 	local function runSearch()
-		local viewSettings = Fusion.peek(settings)
+		local viewSettings = settings()
 		local function run(): { Instance }
 			local finalResult = {}
 			for _, path in searchPath do
@@ -68,7 +70,7 @@ return function(scope: types.scope)
 					else path:GetChildren()
 
 				for _, object in objects do
-					local search = Fusion.peek(searchValue)
+					local search = searchValue()
 					if object:GetAttribute(search) then
 						table.insert(finalResult, object)
 					end
@@ -88,14 +90,14 @@ return function(scope: types.scope)
 
 	createBind()
 
-	scope:Observer(settings):onBind(function()
+	Flux.effect(Flux.on(settings, function()
 		collection:CleanUp()
 
 		createBind()
 		runSearch()
-	end)
+	end))
 
-	local uiListLayout = scope:New("UIListLayout") {
+	local uiListLayout = NEW("UIListLayout") {
 		Padding = UDim.new(0, 5),
 		FillDirection = Enum.FillDirection.Vertical,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
@@ -103,32 +105,69 @@ return function(scope: types.scope)
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}
 
-	return scope:New("Frame") {
+	const TEXT_BOX = NEW("TextBox") {
+		TextScaled = true,
+		ClearTextOnFocus = false,
+		TextColor3 = studioColors.MainText,
+		PlaceholderColor3 = studioColors.DimmedText,
+		PlaceholderText = "Keyword Attribute",
+
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.new(0.95, 0, 0, HEIGHT_PADDING),
+		BackgroundColor3 = studioColors.InputFieldBackground,
+		BackgroundTransparency = 0.75,
+
+		-- [Fusion.Out("Text")] = searchValue,
+		{
+			NEW("UITextSizeConstraint") {
+				MaxTextSize = 20,
+			},
+			NEW("UICorner") {
+				CornerRadius = UDim.new(0.1, 0),
+			},
+		},
+
+		FocusLost = function(entered)
+			if not entered then
+				return
+			end
+
+			runSearch()
+		end,
+	}
+
+	-- link the textbox text
+	Flux.link(TEXT_BOX, searchValue, "Text")
+
+	return NEW("Frame") {
 		-- Search
 		Size = UDim2.fromScale(1, 0.75),
 		BackgroundTransparency = 1,
 
-		[Fusion.Children] = {
-			scope:New("ScrollingFrame") {
+		{
+			NEW("ScrollingFrame") {
 				AutomaticCanvasSize = Enum.AutomaticSize.Y,
 				ScrollBarThickness = 4,
 				ScrollBarImageColor3 = studioColors.ScrollBar,
-				CanvasSize = scaleContent(scope, uiListLayout, 0),
+				CanvasSize = Flux(function()
+					return scaleContent(uiListLayout, 0)()
+				end),
 				BackgroundTransparency = 1,
 				Position = UDim2.fromOffset(0, (HEIGHT_PADDING + PADDING)),
 				Size = UDim2.new(1, 0, 1, -(HEIGHT_PADDING + PADDING)),
 				BorderColor3 = studioColors.Border,
 				BorderSizePixel = 4,
 
-				[Fusion.Children] = {
+				{
 					uiListLayout,
-					scope:New("Frame") {
+					NEW("Frame") {
 						Size = UDim2.fromScale(0.95, 0.035),
 						BackgroundTransparency = 1,
 						LayoutOrder = -1,
 
-						[Fusion.Children] = {
-							-- scope:New("UIListLayout") {
+						{
+							-- NEW("UIListLayout") {
 							-- 	Padding = UDim.new(0.035, 0),
 							-- 	FillDirection = Enum.FillDirection.Horizontal,
 							-- 	HorizontalAlignment = Enum.HorizontalAlignment.Left,
@@ -136,7 +175,7 @@ return function(scope: types.scope)
 							-- 	SortOrder = Enum.SortOrder.LayoutOrder,
 							-- },
 
-							scope:New("TextLabel") {
+							NEW("TextLabel") {
 								Text = "Name",
 								TextScaled = true,
 								LayoutOrder = 1,
@@ -146,14 +185,14 @@ return function(scope: types.scope)
 								BackgroundTransparency = 1,
 								TextXAlignment = Enum.TextXAlignment.Left,
 
-								[Fusion.Children] = {
-									scope:New("UITextSizeConstraint") {
+								{
+									NEW("UITextSizeConstraint") {
 										MaxTextSize = 20,
 									},
 								},
 							},
 
-							scope:New("TextLabel") {
+							NEW("TextLabel") {
 								Text = "Value",
 								TextScaled = true,
 								AnchorPoint = Vector2.new(1, 0),
@@ -164,8 +203,8 @@ return function(scope: types.scope)
 								BackgroundTransparency = 1,
 								TextXAlignment = Enum.TextXAlignment.Right,
 
-								[Fusion.Children] = {
-									scope:New("UITextSizeConstraint") {
+								{
+									NEW("UITextSizeConstraint") {
 										MaxTextSize = 20,
 									},
 								},
@@ -173,9 +212,9 @@ return function(scope: types.scope)
 						},
 					},
 
-					scope:New("TextLabel") {
-						Visible = scope:Computed(function(use): boolean
-							return #use(gameInstances) <= 0
+					NEW("TextLabel") {
+						Visible = Flux(function(): boolean
+							return #gameInstances() <= 0
 						end),
 						Text = "*cricket noises*",
 						TextScaled = true,
@@ -187,187 +226,148 @@ return function(scope: types.scope)
 						TextXAlignment = Enum.TextXAlignment.Center,
 						LayoutOrder = -1,
 
-						[Fusion.Children] = {
-							scope:New("UITextSizeConstraint") {
+						{
+							NEW("UITextSizeConstraint") {
 								MaxTextSize = 20,
 							},
 						},
 					},
 
-					scope:ForPairs(
-						gameInstances,
-						function(_, innerScope: types.scope, key: number, value: Instance)
-							local name = scope:Value("")
-							local content = icons[string.lower(value.ClassName)]
-							local isMouseHovered = scope:Value(false)
+					Flux.forValue(gameInstances, function(key: number, value: Instance)
+						local name = Flux.property(value, "Name")
+						local content = icons[string.lower(value.ClassName)]
+						local isMouseHovered = Flux(false)
 
-							scope:Hydrate(value) {
-								[Fusion.Out("Name")] = name,
-							}
+						return key,
+							NEW("TextButton") {
+								Size = UDim2.fromScale(1, 0.045),
+								BackgroundColor3 = studioColors.BackgroundColor,
+								BackgroundTransparency = 0.65,
 
-							return key,
-								innerScope:New("TextButton") {
-									Size = UDim2.fromScale(1, 0.045),
-									BackgroundColor3 = studioColors.BackgroundColor,
-									BackgroundTransparency = 0.65,
+								MouseLeave = function()
+									isMouseHovered:set(false)
+								end,
+								MouseEnter = function()
+									isMouseHovered:set(true)
+								end,
+								-- [Fusion.OnEvent("Activated")] = function()
+								-- 	local read = Fusion.peek(selection)
+								-- 	read[key] = if read[key] then nil else true
 
-									[Fusion.OnEvent("MouseLeave")] = function()
-										isMouseHovered:set(false)
-									end,
-									[Fusion.OnEvent("MouseEnter")] = function()
-										isMouseHovered:set(true)
-									end,
-									-- [Fusion.OnEvent("Activated")] = function()
-									-- 	local read = Fusion.peek(selection)
-									-- 	read[key] = if read[key] then nil else true
+								-- 	selection:set(read)
+								-- end,
 
-									-- 	selection:set(read)
-									-- end,
+								{
+									NEW("UICorner") {
+										CornerRadius = UDim.new(0.1, 0),
+									},
 
-									[Fusion.Children] = {
-										innerScope:New("UICorner") {
-											CornerRadius = UDim.new(0.1, 0),
-										},
+									NEW("Frame") {
+										Size = UDim2.fromScale(1, 1),
+										BackgroundTransparency = SPRING(
+											Flux(function(use): number
+												return if use(isMouseHovered) then 0.65 else 1
+											end),
+											4.5,
+											0.85
+										),
 
-										innerScope:New("Frame") {
-											Size = UDim2.fromScale(1, 1),
-											BackgroundTransparency = scope:Spring(
-												scope:Computed(function(use)
-													return if use(isMouseHovered) then 0.65 else 1
-												end),
-												20,
-												0.85
-											),
-
-											[Fusion.Children] = {
-												innerScope:New("UICorner") {
-													CornerRadius = UDim.new(0.1, 0),
-												},
+										{
+											NEW("UICorner") {
+												CornerRadius = UDim.new(0.1, 0),
 											},
 										},
+									},
 
-										innerScope:New("Frame") {
-											Size = UDim2.fromScale(1, 1),
-											BackgroundTransparency = 1,
+									NEW("Frame") {
+										Size = UDim2.fromScale(1, 1),
+										BackgroundTransparency = 1,
 
-											[Fusion.Children] = {
-												innerScope:New("UIListLayout") {
-													Padding = UDim.new(0.035, 0),
-													FillDirection = Enum.FillDirection.Horizontal,
-													HorizontalAlignment = Enum.HorizontalAlignment.Left,
-													VerticalAlignment = Enum.VerticalAlignment.Center,
-													SortOrder = Enum.SortOrder.LayoutOrder,
-												},
+										{
+											NEW("UIListLayout") {
+												Padding = UDim.new(0.035, 0),
+												FillDirection = Enum.FillDirection.Horizontal,
+												HorizontalAlignment = Enum.HorizontalAlignment.Left,
+												VerticalAlignment = Enum.VerticalAlignment.Center,
+												SortOrder = Enum.SortOrder.LayoutOrder,
+											},
 
-												innerScope:New("UIPadding") {
-													PaddingLeft = UDim.new(0, 15),
-												},
+											NEW("UIPadding") {
+												PaddingLeft = UDim.new(0, 15),
+											},
 
-												-- innerScope:New("Frame") {
-												-- 	BackgroundColor3 = studioColors.MainButton,
-												-- 	LayoutOrder = 3,
-												-- 	BackgroundTransparency = scope:Spring(
-												-- 		scope:Computed(function(use)
-												-- 			local _selected = use(selection)
-												-- 			return if _selected[key]
-												-- 				then 0.15
-												-- 				else 1
-												-- 		end),
+											-- innerNEW("Frame") {
+											-- 	BackgroundColor3 = studioColors.MainButton,
+											-- 	LayoutOrder = 3,
+											-- 	BackgroundTransparency = scope:Spring(
+											-- 		scope:Computed(function(use)
+											-- 			local _selected = use(selection)
+											-- 			return if _selected[key]
+											-- 				then 0.15
+											-- 				else 1
+											-- 		end),
 
-												-- 		15,
-												-- 		0.75
-												-- 	),
+											-- 		15,
+											-- 		0.75
+											-- 	),
 
-												-- 	Size = UDim2.fromScale(0.35, 0.35),
+											-- 	Size = UDim2.fromScale(0.35, 0.35),
 
-												-- 	[Fusion.Children] = {
-												-- 		scope:New("UIAspectRatioConstraint") {
-												-- 			AspectRatio = 1,
-												-- 		},
-												-- 		scope:New("UICorner") {
-												-- 			CornerRadius = UDim.new(0.2, 0),
-												-- 		},
-												-- 		scope:New("UIStroke") {
-												-- 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-												-- 			Transparency = 0.45,
-												-- 			Color = studioColors.Button,
-												-- 			Thickness = 2,
-												-- 		},
-												-- 	},
-												-- },
+											-- 	[Fusion.Children] = {
+											-- 		NEW("UIAspectRatioConstraint") {
+											-- 			AspectRatio = 1,
+											-- 		},
+											-- 		NEW("UICorner") {
+											-- 			CornerRadius = UDim.new(0.2, 0),
+											-- 		},
+											-- 		NEW("UIStroke") {
+											-- 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+											-- 			Transparency = 0.45,
+											-- 			Color = studioColors.Button,
+											-- 			Thickness = 2,
+											-- 		},
+											-- 	},
+											-- },
 
-												innerScope:New("TextLabel") {
-													Text = name,
-													TextScaled = true,
-													LayoutOrder = 2,
-													-- Position = UDim2.fromScale(X_PADDING, 0),
-													TextColor3 = studioColors.MainText,
-													Size = UDim2.fromScale(0.65, 1),
-													BackgroundTransparency = 1,
-													TextXAlignment = Enum.TextXAlignment.Left,
+											NEW("TextLabel") {
+												Text = name,
+												TextScaled = true,
+												LayoutOrder = 2,
+												-- Position = UDim2.fromScale(X_PADDING, 0),
+												TextColor3 = studioColors.MainText,
+												Size = UDim2.fromScale(0.65, 1),
+												BackgroundTransparency = 1,
+												TextXAlignment = Enum.TextXAlignment.Left,
 
-													[Fusion.Children] = {
-														innerScope:New("UITextSizeConstraint") {
-															MaxTextSize = 20,
-														},
+												{
+													NEW("UITextSizeConstraint") {
+														MaxTextSize = 20,
 													},
 												},
+											},
 
-												innerScope:New("ImageLabel") {
-													LayoutOrder = 1,
-													AnchorPoint = Vector2.new(0, 0.5),
-													Position = UDim2.fromScale(0.025, 0.5),
+											NEW("ImageLabel") {
+												LayoutOrder = 1,
+												AnchorPoint = Vector2.new(0, 0.5),
+												Position = UDim2.fromScale(0.025, 0.5),
 
-													BackgroundTransparency = 1,
-													ImageTransparency = 0.15,
-													Image = content.Image,
-													Size = UDim2.fromScale(0.5, 0.5),
+												BackgroundTransparency = 1,
+												ImageTransparency = 0.15,
+												Image = content.Image,
+												Size = UDim2.fromScale(0.5, 0.5),
 
-													[Fusion.Children] = {
-														scope:New("UIAspectRatioConstraint") {
-															AspectRatio = 1,
-														},
+												{
+													NEW("UIAspectRatioConstraint") {
+														AspectRatio = 1,
 													},
 												},
 											},
 										},
 									},
-								}
-						end
-					),
+								},
+							}
+					end),
 				},
-			},
-
-			scope:New("TextBox") {
-				TextScaled = true,
-				ClearTextOnFocus = false,
-				TextColor3 = studioColors.MainText,
-				PlaceholderColor3 = studioColors.DimmedText,
-				PlaceholderText = "Keyword Attribute",
-
-				AnchorPoint = Vector2.new(0.5, 0),
-				Position = UDim2.fromScale(0.5, 0),
-				Size = UDim2.new(0.95, 0, 0, HEIGHT_PADDING),
-				BackgroundColor3 = studioColors.InputFieldBackground,
-				BackgroundTransparency = 0.75,
-
-				[Fusion.Out("Text")] = searchValue,
-				[Fusion.Children] = {
-					scope:New("UITextSizeConstraint") {
-						MaxTextSize = 20,
-					},
-					scope:New("UICorner") {
-						CornerRadius = UDim.new(0.1, 0),
-					},
-				},
-
-				[Fusion.OnEvent("FocusLost")] = function(entered)
-					if not entered then
-						return
-					end
-
-					runSearch()
-				end,
 			},
 		},
 	}

@@ -1,4 +1,4 @@
-local Fusion = require(script.Parent.Packages.Fusion)
+local Flux = require(script.Parent.Packages.Flux)
 local collection = require(script.Parent.Modules.collection)
 local defaultSettings = require(script.Parent.Modules.defaultSettings)
 local enabled = require(script.Parent.Modules.enabled)
@@ -6,15 +6,13 @@ local logger = require(script.Parent.Helpers.logger)
 local main = require(script.Parent.Components.main)
 local meta = require(script.Parent.Modules.meta)
 local settings = require(script.Parent.Modules.settings)
-local types = require(script.Parent.Modules.types)
 
 local SETTING_KEY = "Attribute_Plus_Test_001"
 
 local toolbar = plugin:CreateToolbar(meta.name)
 local pluginSettings = plugin:GetSetting(SETTING_KEY)
 
-local peek = Fusion.peek
-local scope = Fusion.scoped(Fusion) :: types.scope
+const EDIT = Flux.edit
 
 local enableAttributePlus = toolbar:CreateButton(
 	"enable_attribute_plus",
@@ -36,21 +34,23 @@ local widget = plugin:CreateDockWidgetPluginGuiAsync(
 	)
 )
 
-scope:Hydrate(widget) {
+EDIT(widget) {
 	Title = meta.name,
-	[Fusion.Out("Enabled")] = enabled,
-	Enabled = scope:Computed(function(use)
-		return use(enabled)
+	-- [Fusion.Out("Enabled")] = enabled,
+	Enabled = Flux(function()
+		return enabled()
 	end),
 
-	[Fusion.Children] = {
-		main(scope),
+	{
+		main(),
 	},
 }
 
+Flux.link(widget, enabled, "Enabled")
+
 local function onEnableButtonClicked()
 	-- On button clicked, do as stated
-	enabled:set(not peek(enabled))
+	enabled:set(not enabled(), true)
 end
 
 local function onPluginUnloaded()
@@ -74,11 +74,9 @@ else
 	plugin:SetSetting("Attribute-Plus-Settings", defaultSettings)
 end
 
--- Default enable
-widget.Enabled = peek(settings).enabledByDefault
-
-scope:Observer(settings):onBind(function()
-	local updatedSettings = peek(settings)
+widget.Enabled = settings().enabledByDefault
+Flux.effect(Flux.on(settings, function()
+	local updatedSettings = settings()
 	local success, err = pcall(function()
 		plugin:SetSetting(SETTING_KEY, updatedSettings)
 	end)
@@ -89,4 +87,4 @@ scope:Observer(settings):onBind(function()
 	end
 
 	logger("successfully_saved_settings")
-end)
+end))

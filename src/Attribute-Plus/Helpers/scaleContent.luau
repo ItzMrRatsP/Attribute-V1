@@ -1,13 +1,9 @@
-local Fusion = require(script.Parent.Parent.Packages.Fusion)
+local ServerStorage = game:GetService("ServerStorage")
+local Flux = require(ServerStorage["Attribute-Plus"].Packages.Flux)
 
-return function(scope, uiLayout: UIListLayout | UIGridLayout, offset: number?)
-	local a = scope:Value(uiLayout.AbsoluteContentSize)
-
-	scope:Hydrate(uiLayout) {
-		[Fusion.Out("AbsoluteContentSize")] = a,
-	}
-
-	return scope:Computed(function(use): UDim2
-		return UDim2.fromOffset(0, use(a).Y + (offset or 0))
+return function(uiLayout: UIListLayout | UIGridLayout, offset: number?)
+	local a = Flux.property(uiLayout, "AbsoluteContentSize")
+	return Flux(function(): UDim2
+		return UDim2.fromOffset(0, a().Y + (offset or 0))
 	end)
 end

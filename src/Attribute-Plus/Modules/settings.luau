@@ -1,4 +1,4 @@
-local Fusion = require(script.Parent.Parent.Packages.Fusion)
+local Flux = require(script.Parent.Parent.Packages.Flux)
 local defaultSettings = require(script.Parent.defaultSettings)
 
-return Fusion.scoped(Fusion):Value(defaultSettings)
+return Flux(defaultSettings)

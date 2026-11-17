@@ -1,7 +1,7 @@
 return {
-	silence = false,
-	descendents = true,
+	-- silence = false,
+	-- descendents = true,
 	logLevel = 1,
-	thread = false,
-	enabledByDefault = false,
+	-- thread = false,
+	-- enabledByDefault = false,
 }

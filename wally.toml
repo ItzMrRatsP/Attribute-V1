@@ -5,5 +5,5 @@ registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
 
 [dependencies]
-Promise = "evaera/promise@4.0.0" # Promise
-Fusion = "elttob/fusion@0.3.0"   # New UI Library
+Promise = "evaera/promise@4.0.0"  # Promise
+Flux = "kohltastrophe/flux@0.4.0" # Re-write

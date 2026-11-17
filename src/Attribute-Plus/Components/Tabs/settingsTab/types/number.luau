@@ -1,16 +1,13 @@
+local Flux = require(script.Parent.Parent.Parent.Parent.Parent.Packages.Flux)
 local settings = require(script.Parent.Parent.Parent.Parent.Parent.Modules.settings)
 local studioColors = require(script.Parent.Parent.Parent.Parent.Parent.Modules.studioColors)
-local types = require(script.Parent.Parent.Parent.Parent.Parent.Modules.types)
 
-local Fusion = require(script.Parent.Parent.Parent.Parent.Parent.Packages.Fusion)
+const NEW = Flux.new
 
-local peek = Fusion.peek
-
-return function(register: types.register)
-	register("number", function(scope: types.scope, key: string, customClamp: number)
-		local text = scope:Value("")
-
-		return scope:New("TextBox") {
+return function(register): ()
+	register("number", function(key: string, customClamp: number)
+		local text = Flux()
+		const TEXT_BOX = NEW("TextBox") {
 			TextScaled = true,
 			ClearTextOnFocus = false,
 			TextColor3 = studioColors.MainText,
@@ -19,35 +16,34 @@ return function(register: types.register)
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(0.1, 0.375),
 
-			Text = scope:Computed(function(use)
-				local updatedInt = use(settings)[key]
+			Text = Flux(function()
+				local updatedInt = settings()[key]
 				return updatedInt
 			end),
 
-			[Fusion.Out("Text")] = text,
-			[Fusion.OnEvent("FocusLost")] = function(pressed)
+			FocusLost = function(pressed)
 				if not pressed then
 					return
 				end
 
-				local sub = peek(text):gsub("%D+", "")
+				local sub = text():gsub("%D+", "")
 				if sub == "" then
 					return
 				end
 
 				local number = tonumber(sub)
-				local read = peek(settings)
+				local read = settings()
 
 				read[key] = math.min(number, customClamp or 255)
 				settings:set(read)
 			end,
 
-			[Fusion.Children] = {
+			{
 				-- scope:New("UICorner") {
 				-- 	CornerRadius = UDim.new(0.2, 0),
 				-- },
 
-				scope:New("UIStroke") {
+				NEW("UIStroke") {
 					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 					Transparency = 0.45,
 					Color = studioColors.Button,
@@ -55,5 +51,8 @@ return function(register: types.register)
 				},
 			},
 		}
+
+		Flux.link(TEXT_BOX, text, "Text")
+		return TEXT_BOX
 	end)
 end
