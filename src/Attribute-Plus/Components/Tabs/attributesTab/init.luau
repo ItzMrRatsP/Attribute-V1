@@ -34,22 +34,34 @@ return function()
 			}
 	end
 
-	local function bindSignals()
-		for _, path in searchDirectory do
-			local events = getEvent(path)
+	local function bindSignals(): ()
+		for _, directory: Instance in searchDirectory do
+			local events = getEvent(directory)
 			collection:Collect(
-				events.added:Connect(function(instance)
-					local att = searchValue()
-
-					if att == "" then
+				events.added:Connect(function(instance: Instance)
+					local attributeNode = searchValue()
+					if attributeNode == "" then
 						return
 					end
 
-					print("Add to list!")
-					local readGameInstances = gameInstances()
-					if instance:GetAttribute(att) then
-						table.insert(readGameInstances, instance)
-						gameInstances:set(readGameInstances)
+					local gameInstancesNode = gameInstances()
+					if instance:GetAttribute(attributeNode) then
+						table.insert(gameInstancesNode, instance)
+						gameInstances:set(gameInstancesNode)
+					else
+						collection:Collect(
+							instance:GetAttributeChangedSignal(attributeNode):Connect(function()
+								local node = gameInstances()
+								if instance:GetAttribute(attributeNode) ~= nil then
+									table.insert(node, instance)
+									gameInstances:set(node, true)
+								else
+									table.remove(node, table.find(node, instance))
+									gameInstances:set(node, true)
+								end
+							end),
+							"Disconnect"
+						)
 					end
 				end),
 
