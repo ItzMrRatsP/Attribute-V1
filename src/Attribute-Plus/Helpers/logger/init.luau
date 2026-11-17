@@ -11,7 +11,7 @@ type log = {
 	level: number,
 }
 
-local outputStringFormat = "[Attribute Plus]: %s"
+local outputStringFormat = "[LOG]: %s"
 
 return function(logType: string, ...): ()
 	-- Silenced the settings
@@ -22,7 +22,7 @@ return function(logType: string, ...): ()
 
 	local logMessage = logTypes[logType] :: log?
 	local formatString = string.format(outputStringFormat, string.format(logMessage.message, ...))
-	local logLevel = math.min(peekSettings.logLevel, 3)
 
-	return debug.traceback(logsLevel[logLevel](formatString), logLevel)
+	-- Is it necessary to have debug.traceback depends on the plugin
+	return logsLevel[logMessage.level](formatString)
 end

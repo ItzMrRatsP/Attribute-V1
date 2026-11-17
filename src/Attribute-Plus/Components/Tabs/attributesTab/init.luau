@@ -161,57 +161,6 @@ return function()
 
 				{
 					uiListLayout,
-					NEW("Frame") {
-						Size = UDim2.fromScale(0.95, 0.035),
-						BackgroundTransparency = 1,
-						LayoutOrder = -1,
-
-						{
-							-- NEW("UIListLayout") {
-							-- 	Padding = UDim.new(0.035, 0),
-							-- 	FillDirection = Enum.FillDirection.Horizontal,
-							-- 	HorizontalAlignment = Enum.HorizontalAlignment.Left,
-							-- 	VerticalAlignment = Enum.VerticalAlignment.Center,
-							-- 	SortOrder = Enum.SortOrder.LayoutOrder,
-							-- },
-
-							NEW("TextLabel") {
-								Text = "Name",
-								TextScaled = true,
-								LayoutOrder = 1,
-								TextColor3 = studioColors.MainText,
-								Position = UDim2.fromScale(0.1, 0),
-								Size = UDim2.fromScale(0.35, 1),
-								BackgroundTransparency = 1,
-								TextXAlignment = Enum.TextXAlignment.Left,
-
-								{
-									NEW("UITextSizeConstraint") {
-										MaxTextSize = 20,
-									},
-								},
-							},
-
-							NEW("TextLabel") {
-								Text = "Value",
-								TextScaled = true,
-								AnchorPoint = Vector2.new(1, 0),
-								Position = UDim2.fromScale(0.9, 0),
-								LayoutOrder = 2,
-								TextColor3 = studioColors.MainText,
-								Size = UDim2.fromScale(0.35, 1),
-								BackgroundTransparency = 1,
-								TextXAlignment = Enum.TextXAlignment.Right,
-
-								{
-									NEW("UITextSizeConstraint") {
-										MaxTextSize = 20,
-									},
-								},
-							},
-						},
-					},
-
 					NEW("TextLabel") {
 						Visible = Flux(function(): boolean
 							return #gameInstances() <= 0
@@ -233,13 +182,14 @@ return function()
 						},
 					},
 
-					Flux.forValue(gameInstances, function(key: number, value: Instance)
-						local name = Flux.property(value, "Name")
-						local content = icons[string.lower(value.ClassName)]
-						local isMouseHovered = Flux(false)
+					Flux.forValue(
+						gameInstances,
+						function(key: number, value: Instance): (number, TextButton)
+							local name = Flux.property(value, "Name")
+							local content = icons[string.lower(value.ClassName)]
+							local isMouseHovered = Flux(false)
 
-						return key,
-							NEW("TextButton") {
+							return NEW("TextButton") {
 								Size = UDim2.fromScale(1, 0.045),
 								BackgroundColor3 = studioColors.BackgroundColor,
 								BackgroundTransparency = 0.65,
@@ -265,8 +215,8 @@ return function()
 									NEW("Frame") {
 										Size = UDim2.fromScale(1, 1),
 										BackgroundTransparency = SPRING(
-											Flux(function(use): number
-												return if use(isMouseHovered) then 0.65 else 1
+											Flux(function(): number
+												return if isMouseHovered() then 0.65 else 1
 											end),
 											4.5,
 											0.85
@@ -354,7 +304,7 @@ return function()
 												BackgroundTransparency = 1,
 												ImageTransparency = 0.15,
 												Image = content.Image,
-												Size = UDim2.fromScale(0.5, 0.5),
+												Size = UDim2.fromOffset(15, 15),
 
 												{
 													NEW("UIAspectRatioConstraint") {
@@ -366,9 +316,11 @@ return function()
 									},
 								},
 							}
-					end),
+						end
+					),
 				},
 			},
+			TEXT_BOX,
 		},
 	}
 end

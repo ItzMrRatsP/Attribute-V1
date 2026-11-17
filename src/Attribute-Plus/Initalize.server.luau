@@ -7,7 +7,7 @@ local main = require(script.Parent.Components.main)
 local meta = require(script.Parent.Modules.meta)
 local settings = require(script.Parent.Modules.settings)
 
-local SETTING_KEY = "Attribute_Plus_Test_001"
+local SETTING_KEY = "Attribute_Plus_Test_002"
 
 local toolbar = plugin:CreateToolbar(meta.name)
 local pluginSettings = plugin:GetSetting(SETTING_KEY)
