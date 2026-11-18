@@ -1,3 +1,0 @@
-return {
-	logLevel = 3,
-}

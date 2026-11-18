@@ -1,5 +1,4 @@
 local Flux = require(script.Parent.Parent.Parent.Packages.Flux)
-local clamps = require(script.Parent.Parent.Parent.Modules.clamps)
 local settings = require(script.Parent.Parent.Parent.Modules.settings)
 local settingsDirectory = require(script.settingsDirectory)
 local settingsDisplayString = require(script.Parent.Parent.Parent.Modules.settingsDisplayString)
@@ -29,9 +28,7 @@ return function(): TextButton
 	for key, value in settings() do
 		local typeofValue = typeof(value)
 		local typeRegistry = settingsDirectory[typeofValue]
-		if not typeRegistry then
-			continue
-		end
+		if not typeRegistry then continue end
 
 		local isMouseHovered = Flux(false)
 		local container = NEW("Frame") {
@@ -90,7 +87,7 @@ return function(): TextButton
 							CornerRadius = UDim.new(0.05, 0),
 						},
 
-						typeRegistry(key, clamps[key]),
+						typeRegistry(key),
 					},
 				},
 			},
