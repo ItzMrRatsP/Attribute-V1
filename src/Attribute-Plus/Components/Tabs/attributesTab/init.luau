@@ -14,8 +14,7 @@ local PADDING = 5
 const NEW = Flux.new
 const SPRING = Flux.spring
 
-return function()
-	-- local selection = scope:Value {}
+return function(): Frame
 	local function getChildren(path)
 		const node = settings()
 		return if node.descendents then path:GetDescendants() else path:GetChildren()
