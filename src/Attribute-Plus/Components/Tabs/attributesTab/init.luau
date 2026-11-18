@@ -120,39 +120,6 @@ return function(): Frame
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}
 
-	const TEXT_BOX = NEW("TextBox") {
-		TextScaled = true,
-		ClearTextOnFocus = false,
-		TextColor3 = studioColors.MainText,
-		PlaceholderColor3 = studioColors.DimmedText,
-		PlaceholderText = "Keyword Attribute",
-
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.new(0.95, 0, 0, HEIGHT_PADDING),
-		BackgroundColor3 = studioColors.InputFieldBackground,
-		BackgroundTransparency = 0.75,
-
-		-- [Fusion.Out("Text")] = searchValue,
-		{
-			NEW("UITextSizeConstraint") {
-				MaxTextSize = 20,
-			},
-			NEW("UICorner") {
-				CornerRadius = UDim.new(0.1, 0),
-			},
-		},
-
-		FocusLost = function(entered)
-			if not entered then
-				return
-			end
-
-			findLatest()
-		end,
-	}
-	Flux.link(TEXT_BOX, searchValue, "Text")
-
 	return NEW("Frame") {
 		-- Search
 		Size = UDim2.fromScale(1, 0.75),
@@ -293,7 +260,37 @@ return function(): Frame
 					end),
 				},
 			},
-			TEXT_BOX,
+			TextScaled = true,
+			ClearTextOnFocus = false,
+			TextColor3 = studioColors.MainText,
+			PlaceholderColor3 = studioColors.DimmedText,
+			PlaceholderText = "Keyword Attribute",
+
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.fromScale(0.5, 0),
+			Size = UDim2.new(0.95, 0, 0, HEIGHT_PADDING),
+			BackgroundColor3 = studioColors.InputFieldBackground,
+			BackgroundTransparency = 0.75,
+
+			-- Two way syncing
+			Text = Flux.model(searchValue),
+			-- [Fusion.Out("Text")] = searchValue,
+			{
+				NEW("UITextSizeConstraint") {
+					MaxTextSize = 20,
+				},
+				NEW("UICorner") {
+					CornerRadius = UDim.new(0.1, 0),
+				},
+			},
+
+			FocusLost = function(entered)
+				if not entered then
+					return
+				end
+
+				findLatest()
+			end,
 		},
 	}
 end

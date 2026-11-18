@@ -46,7 +46,7 @@ EDIT(widget) {
 	},
 }
 
-Flux.link(widget, enabled, "Enabled")
+Flux.model(widget, enabled, "Enabled")
 
 local function onEnableButtonClicked()
 	-- On button clicked, do as stated
