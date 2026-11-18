@@ -1,23 +1,33 @@
 local Flux = require(script.Parent.Parent.Parent.Packages.Flux)
 local collection = require(script.Parent.Parent.Parent.Modules.collection)
-local gameInstances = require(script.Parent.Parent.Parent.Modules.gameInstances)
 local icons = require(script.Parent.Parent.Parent.Modules.icons)
+local payload = require(script.Parent.Parent.Parent.Modules.gameInstances)
 local scaleContent = require(script.Parent.Parent.Parent.Helpers.scaleContent)
 local searchDirectory = require(script.Parent.Parent.Parent.Modules.searchPath)
 local searchValue = require(script.Parent.Parent.Parent.Modules.searchValue)
 local settings = require(script.Parent.Parent.Parent.Modules.settings)
 local studioColors = require(script.Parent.Parent.Parent.Modules.studioColors)
+local totalOverZero = require(script.Parent.Parent.Parent.Helpers.totalOverZero)
 
 local HEIGHT_PADDING = 30
 local PADDING = 5
 
 const NEW = Flux.new
 const SPRING = Flux.spring
+const FOR_PAIRS = Flux.forValue
 
 return function(): Frame
-	local function getChildren(path)
+	--[=[
+        fetch the children of the "root"
+        @param root Where should the functions `GetChildren` *or* `GetDescendants` be called
+    ]=]
+	local function getChildren<T, U>(root: Instance): T | U
+		-- @TODO: Use this case later (Custom Directory)
+		if not root:IsA("Instance") then
+			error(`Path must be an instance, Can't use any methods on type {typeof(root)}`)
+		end
 		const node = settings()
-		return if node.descendents then path:GetDescendants() else path:GetChildren()
+		return if node.descendents then root:GetDescendants() else root:GetChildren()
 	end
 
 	local function getEvent(path: Instance)
@@ -33,35 +43,62 @@ return function(): Frame
 			}
 	end
 
+	local function bindAttributeChanges(instance: Instance)
+		--// Values for the node and attributes
+		local node = payload()
+		local attributeNode = searchValue()
+
+		--// Assign unique cache
+		if instance:GetAttribute(attributeNode) ~= nil then
+			if node[instance] then return end
+			node[instance] = instance -- Key -> instance, Value -> instance
+			payload:set(node, true)
+		else
+			print("Remove Attribute from list queue")
+			node[instance] = nil
+			payload:set(node, true)
+		end
+
+		--// Update the game instances at the end of the day
+		payload:update()
+	end
+
+	local function attributeChangedSignal(
+		instance: Instance,
+		attribute: string,
+		callback: (attributeName: string?, value: string?) -> ()
+	): RBXScriptConnection
+		return instance:GetAttributeChangedSignal(attribute):Connect(function(): ()
+			--// For syncing the client value across (@TODO: use later)
+			local node = instance:GetAttribute(attribute)
+			if callback and typeof(callback) == "function" then callback(attribute, node) end
+			--// Default binding
+			bindAttributeChanges(instance) -- Signal-frame check for the attribute value, To update the payload.
+		end)
+	end
+
 	local function bindSignals(): ()
 		for _, directory: Instance in searchDirectory do
 			local events = getEvent(directory)
 			collection:Collect(
 				events.added:Connect(function(instance: Instance)
 					local attributeNode = searchValue()
-					if attributeNode == "" then
-						return
+					if attributeNode == "" then return end
+
+					local node = payload()
+					if instance:GetAttribute(attributeNode) then
+						node[instance] = instance
+						payload:set(node, true)
+						--// payload:update()
 					end
 
-					local gameInstancesNode = gameInstances()
-					if instance:GetAttribute(attributeNode) then
-						table.insert(gameInstancesNode, instance)
-						gameInstances:set(gameInstancesNode)
-					else
-						collection:Collect(
-							instance:GetAttributeChangedSignal(attributeNode):Connect(function()
-								local node = gameInstances()
-								if instance:GetAttribute(attributeNode) ~= nil then
-									table.insert(node, instance)
-									gameInstances:set(node, true)
-								else
-									table.remove(node, table.find(node, instance))
-									gameInstances:set(node, true)
-								end
-							end),
-							"Disconnect"
-						)
-					end
+					--// Bind the changes regardless of the condition (globally)
+					collection:Collect(
+						instance:GetAttributeChangedSignal(attributeNode):Connect(function()
+							bindAttributeChanges(instance)
+						end),
+						"Disconnect"
+					)
 				end),
 
 				"Disconnect"
@@ -69,15 +106,15 @@ return function(): Frame
 
 			collection:Collect(
 				events.removed:Connect(function(instance): ()
-					local att = searchValue()
-					if att == "" then
-						return
-					end
+					local attributeNode = searchValue()
+					if attributeNode == "" then return end
 
-					local readGameInstances = gameInstances()
-					if instance:GetAttribute(att) then
-						table.remove(readGameInstances, table.find(readGameInstances, instance))
-						gameInstances:set(readGameInstances)
+					local node = payload()
+					if instance:GetAttribute(attributeNode) then
+						--// Remove attribute and update game instances
+						node[instance] = nil
+						payload:set(node, true)
+						payload:update()
 					end
 				end),
 
@@ -86,30 +123,29 @@ return function(): Frame
 		end
 	end
 
-	local function findLatest(): ()
-		return task.spawn(function()
-			local finalResult = {}
-			for _, path in searchDirectory do
-				local objects = getChildren(path)
-				for _, object in objects do
-					local search = searchValue()
-					if object:GetAttribute(search) then
-						table.insert(finalResult, object)
-					end
-				end
+	--// Goes through the children of directories to fetch the instances
+	local function refetchPayload(): ()
+		local finalResult = {}
+		for _, directory in searchDirectory do
+			local childrenOfDirectory = getChildren(directory)
+			--// The instances of the directory- Note: Add a way to check if instance attribute was changed or not
+			for _, instance: Instance in childrenOfDirectory do
+				local attributeNode = searchValue()
+				if instance:GetAttribute(attributeNode) then finalResult[instance] = instance end
+				collection:Collect(attributeChangedSignal(instance, attributeNode, "Disconnect"))
 			end
+		end
 
-			gameInstances:set(finalResult)
-		end)
+		payload:set(finalResult, true)
+		payload:update()
 	end
 
 	bindSignals()
 
 	Flux.effect(Flux.on(settings, function()
 		collection:CleanUp()
-
 		bindSignals()
-		findLatest()
+		refetchPayload()
 	end))
 
 	const UI_LIST_LAYOUT = NEW("UIListLayout") {
@@ -121,7 +157,6 @@ return function(): Frame
 	}
 
 	return NEW("Frame") {
-		-- Search
 		Size = UDim2.fromScale(1, 0.75),
 		BackgroundTransparency = 1,
 
@@ -145,7 +180,7 @@ return function(): Frame
 					UI_LIST_LAYOUT,
 					NEW("TextLabel") {
 						Visible = Flux(function(): boolean
-							return #gameInstances() <= 0
+							return totalOverZero(payload)
 						end),
 						Text = "no attributes found -- test",
 						TextScaled = true,
@@ -164,7 +199,7 @@ return function(): Frame
 						},
 					},
 
-					Flux.forValue(gameInstances, function(key: number, value: Instance): TextButton
+					FOR_PAIRS(payload, function(_: Instance, value: Instance): TextButton
 						local name = Flux.property(value, "Name")
 						local content = icons[string.lower(value.ClassName)]
 						local isMouseHovered = Flux(false)
@@ -260,37 +295,36 @@ return function(): Frame
 					end),
 				},
 			},
-			TextScaled = true,
-			ClearTextOnFocus = false,
-			TextColor3 = studioColors.MainText,
-			PlaceholderColor3 = studioColors.DimmedText,
-			PlaceholderText = "Keyword Attribute",
 
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromScale(0.5, 0),
-			Size = UDim2.new(0.95, 0, 0, HEIGHT_PADDING),
-			BackgroundColor3 = studioColors.InputFieldBackground,
-			BackgroundTransparency = 0.75,
+			Flux.new("TextBox") {
+				TextScaled = true,
+				ClearTextOnFocus = false,
+				TextColor3 = studioColors.MainText,
+				PlaceholderColor3 = studioColors.DimmedText,
+				PlaceholderText = "Keyword Attribute",
 
-			-- Two way syncing
-			Text = Flux.model(searchValue),
-			-- [Fusion.Out("Text")] = searchValue,
-			{
-				NEW("UITextSizeConstraint") {
-					MaxTextSize = 20,
-				},
-				NEW("UICorner") {
-					CornerRadius = UDim.new(0.1, 0),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.fromScale(0.5, 0),
+				Size = UDim2.new(0.95, 0, 0, HEIGHT_PADDING),
+				BackgroundColor3 = studioColors.InputFieldBackground,
+				BackgroundTransparency = 0.75,
+
+				--// Sync payload
+				Text = Flux.model(searchValue),
+				FocusLost = function(pressed): ()
+					if not pressed then return end
+					refetchPayload()
+				end,
+
+				{
+					NEW("UITextSizeConstraint") {
+						MaxTextSize = 20,
+					},
+					NEW("UICorner") {
+						CornerRadius = UDim.new(0.1, 0),
+					},
 				},
 			},
-
-			FocusLost = function(entered)
-				if not entered then
-					return
-				end
-
-				findLatest()
-			end,
 		},
 	}
 end

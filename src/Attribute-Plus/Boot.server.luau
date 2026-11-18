@@ -24,7 +24,7 @@ local enableAttributePlus = toolbar:CreateButton(
 local widget = plugin:CreateDockWidgetPluginGuiAsync(
 	"__attributes__",
 	DockWidgetPluginGuiInfo.new(
-		Enum.InitialDockState.Right, -- Default, Docker should be at right instead of left
+		Enum.InitialDockState.Right, --// Default, Docker should be at right instead of left
 		false,
 		false,
 		meta.widgetSize.x,
@@ -36,49 +36,43 @@ local widget = plugin:CreateDockWidgetPluginGuiAsync(
 
 EDIT(widget) {
 	Title = meta.name,
-	-- [Fusion.Out("Enabled")] = enabled,
-	Enabled = Flux(function()
-		return enabled()
-	end),
-
+	Enabled = Flux.model(enabled), --// Model the Enabled for sync
 	{
 		main(),
 	},
 }
 
-Flux.model(widget, enabled, "Enabled")
-
-local function onEnableButtonClicked()
+local function onButtonClicked(): ()
 	-- On button clicked, do as stated
 	enabled:set(not enabled(), true)
 end
 
-local function onPluginUnloaded()
+local function onPluginUnloaded(): ()
 	-- TODO: If silence is set to false, Then log the plugin destroyed output!
 	logger("plugin_destroyed")
-	if collection.__Destroyed then
-		return
-	end
+	if collection.__Destroyed then return end
 
 	collection:Destroy()
 end
 
-enableAttributePlus.Click:Connect(onEnableButtonClicked)
+enableAttributePlus.Click:Connect(onButtonClicked)
 plugin.Unloading:Connect(onPluginUnloaded)
 
 if pluginSettings then
-	-- Set settings to previous saved settings
+	--// Set settings to previous saved settings
 	settings:set(pluginSettings)
 else
-	-- Replace settings with default setting instead, To have base value.
+	--// Replace settings with default setting instead, To have base value.
 	plugin:SetSetting("Attribute-Plus-Settings", defaultSettings)
 end
 
-widget.Enabled = settings().enabledByDefault
+local initNode = settings()
+widget.Enabled = initNode.enabledByDefault
+
 Flux.effect(Flux.on(settings, function()
-	local updatedSettings = settings()
+	local node = settings()
 	local success, err = pcall(function()
-		plugin:SetSetting(SETTING_KEY, updatedSettings)
+		plugin:SetSetting(SETTING_KEY, node)
 	end)
 
 	if not success then
