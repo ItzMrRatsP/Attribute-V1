@@ -15,12 +15,12 @@ return function(register): ()
 
 			Size = UDim2.fromScale(0.35, 0.35),
 
-			Activated = function()
-				local read = settings()
-				local currentValue = read[key]
-				read[key] = not currentValue
+			Activated = function(): ()
+				local node = settings()
+				local currentValue = node[key]
+				node[key] = not currentValue
 
-				settings:set(read, true)
+				settings:set(node, true)
 			end,
 
 			{

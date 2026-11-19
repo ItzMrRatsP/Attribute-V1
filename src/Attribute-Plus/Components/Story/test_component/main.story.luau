@@ -1,6 +1,19 @@
+local Flux = require(script.Parent.Parent.Parent.Parent.Packages.Flux)
 local main = require(script.Parent.Parent.Parent.main)
 
-return {}
+return {
+	render = function(self): Frame
+		local scope, inst = Flux.scope(function()
+			return main()
+		end)
+
+		inst.Parent = self.target
+
+		return function()
+			scope:Destroy()
+		end
+	end,
+}
 
 -- return {
 -- 	fusion = Fusion,

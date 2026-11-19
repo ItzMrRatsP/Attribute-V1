@@ -5,7 +5,7 @@ local studioColors = require(script.Parent.Parent.Parent.Parent.Parent.Modules.s
 const NEW = Flux.new
 
 return function(register): ()
-	register("number", function(key: string, customClamp: number)
+	register("number", function(key: string)
 		local text = Flux()
 
 		local function onTextFocusLost(pressed: boolean)
@@ -15,7 +15,7 @@ return function(register): ()
 			if sub ~= "" then
 				local number = tonumber(sub)
 				local node = settings()
-				node[key] = math.min(number, customClamp or 255)
+				node[key] = number
 
 				settings:set(node, true)
 			end
@@ -27,9 +27,8 @@ return function(register): ()
 			ClearTextOnFocus = false,
 			TextColor3 = studioColors.MainText,
 			PlaceholderColor3 = studioColors.DimmedText,
-			PlaceholderText = Flux(function()
-				local updatedInt = settings()[key]
-				return updatedInt
+			PlaceholderText = Flux(function(): number
+				return settings()[key]
 			end),
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(0.1, 0.375),

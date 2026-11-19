@@ -1,0 +1,42 @@
+local Flux = require(script.Parent.Parent.Parent.Parent.Parent.Packages.Flux)
+local studioColors = require(script.Parent.Parent.Parent.Parent.Parent.Modules.studioColors)
+
+const NEW = Flux.new
+
+return function(register): ()
+	register("string", function(instance: Instance, attribute: string): TextBox
+		local function WithDefault(val, default)
+			return Flux(function(): any
+				return if val() ~= nil then val() else default
+			end)
+		end
+
+		local text = WithDefault(Flux(instance, `${attribute}`), "None")
+		local function onTextFocusLost(pressed: boolean)
+			if not pressed then return end
+			instance:SetAttribute(attribute, text())
+		end
+		return NEW("TextBox") {
+			TextScaled = true,
+			ClearTextOnFocus = false,
+			TextColor3 = studioColors.MainText,
+			PlaceholderColor3 = studioColors.DimmedText,
+			PlaceholderText = text,
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+
+			--// Two way sync again
+			Text = Flux.model(text),
+			FocusLost = onTextFocusLost,
+
+			{
+				NEW("UIStroke") {
+					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+					Transparency = 0.45,
+					Color = studioColors.Button,
+					Thickness = 2,
+				},
+			},
+		}
+	end)
+end

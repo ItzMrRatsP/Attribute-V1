@@ -1,4 +1,5 @@
 local Flux = require(script.Parent.Parent.Parent.Packages.Flux)
+local attributeTypeDirectory = require(script.attributeTypeDirectory)
 local collection = require(script.Parent.Parent.Parent.Modules.collection)
 local icons = require(script.Parent.Parent.Parent.Modules.icons)
 local payload = require(script.Parent.Parent.Parent.Modules.gameInstances)
@@ -15,6 +16,9 @@ local PADDING = 5
 const NEW = Flux.new
 const SPRING = Flux.spring
 const FOR_PAIRS = Flux.forValue
+
+const Y_SIZE = 45
+const ICON_SIZE = 25
 
 return function(): Frame
 	--[=[
@@ -157,7 +161,7 @@ return function(): Frame
 	}
 
 	return NEW("Frame") {
-		Size = UDim2.fromScale(1, 0.75),
+		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 
 		{
@@ -165,6 +169,8 @@ return function(): Frame
 				AutomaticCanvasSize = Enum.AutomaticSize.Y,
 				ScrollBarThickness = 4,
 				ScrollBarImageColor3 = studioColors.ScrollBar,
+				BorderSizePixel = 0,
+
 				-- I don't know why It's erroring for not using the () at the end
 				CanvasSize = Flux(function(): any
 					return scaleContent(UI_LIST_LAYOUT, 0)()
@@ -173,8 +179,7 @@ return function(): Frame
 				BackgroundTransparency = 1,
 				Position = UDim2.fromOffset(0, (HEIGHT_PADDING + PADDING)),
 				Size = UDim2.new(1, 0, 1, -(HEIGHT_PADDING + PADDING)),
-				BorderColor3 = studioColors.Border,
-				BorderSizePixel = 4,
+				-- BorderColor3 = studioColors.Border,
 
 				{
 					UI_LIST_LAYOUT,
@@ -204,8 +209,13 @@ return function(): Frame
 						local content = icons[string.lower(value.ClassName)]
 						local isMouseHovered = Flux(false)
 
+						-- Check the type of the attribute
+						local node = searchValue()
+						local valueOfNode = value:GetAttribute(node)
+						local typeOfNode = type(valueOfNode)
+
 						return NEW("TextButton") {
-							Size = UDim2.fromScale(1, 0.045),
+							Size = UDim2.new(1, 0, 0, Y_SIZE),
 							BackgroundColor3 = studioColors.BackgroundColor,
 							BackgroundTransparency = 0.65,
 
@@ -255,6 +265,21 @@ return function(): Frame
 											PaddingLeft = UDim.new(0, 15),
 										},
 
+										NEW("Frame") {
+											Size = UDim2.fromScale(0.2, 1),
+											LayoutOrder = 3,
+											BackgroundTransparency = 0.85,
+
+											{
+												if attributeTypeDirectory[typeOfNode]
+													then attributeTypeDirectory[typeOfNode](
+														value,
+														node
+													)
+													else nil,
+											},
+										},
+
 										NEW("TextLabel") {
 											Text = name,
 											TextScaled = true,
@@ -280,7 +305,7 @@ return function(): Frame
 											BackgroundTransparency = 1,
 											ImageTransparency = 0.15,
 											Image = content.Image,
-											Size = UDim2.fromOffset(15, 15),
+											Size = UDim2.fromOffset(ICON_SIZE, ICON_SIZE),
 
 											{
 												NEW("UIAspectRatioConstraint") {
