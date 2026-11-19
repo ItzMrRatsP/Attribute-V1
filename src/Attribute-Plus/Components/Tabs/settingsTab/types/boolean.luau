@@ -3,6 +3,7 @@ local settings = require(script.Parent.Parent.Parent.Parent.Parent.Modules.setti
 local studioColors = require(script.Parent.Parent.Parent.Parent.Parent.Modules.studioColors)
 
 const NEW = Flux.new
+const BOOLEAN_SIZE = 25
 
 return function(register): ()
 	register("boolean", function(key: string): TextButton
@@ -13,7 +14,7 @@ return function(register): ()
 				return if node[key] then 0.15 else 1
 			end),
 
-			Size = UDim2.fromScale(0.35, 0.35),
+			Size = UDim2.fromOffset(BOOLEAN_SIZE, BOOLEAN_SIZE),
 
 			Activated = function(): ()
 				local node = settings()

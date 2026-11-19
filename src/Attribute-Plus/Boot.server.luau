@@ -3,23 +3,21 @@ local collection = require(script.Parent.Modules.collection)
 local defaultSettings = require(script.Parent.Modules.defaultSettings)
 local enabled = require(script.Parent.Modules.enabled)
 local logger = require(script.Parent.Helpers.logger)
-local main = require(script.Parent.Components.main)
 local meta = require(script.Parent.Modules.meta)
+local root = require(script.Parent.Components.main)
 local settings = require(script.Parent.Modules.settings)
 
-local SETTING_KEY = "Attribute_Plus_Test_002"
-
-local toolbar = plugin:CreateToolbar(meta.name)
-local pluginSettings = plugin:GetSetting(SETTING_KEY)
-
+const SETTING_KEY = "Attribute_Plus_Test_002"
+const TOOL_BAR = plugin:CreateToolbar(meta.name)
 const EDIT = Flux.edit
-const PLUGIN_BUTTON = toolbar:CreateButton(
+const PLUGIN_BUTTON = TOOL_BAR:CreateButton(
 	"open_attribute_plus",
 	"Enables the Attribute Plus interface, providing access to its enhanced attribute management features.",
 	meta.icon,
 	meta.name
 )
 
+local initialSettings = plugin:GetSetting(SETTING_KEY)
 local widget = plugin:CreateDockWidgetPluginGuiAsync(
 	"Attributes_Widget",
 	DockWidgetPluginGuiInfo.new(
@@ -33,12 +31,12 @@ local widget = plugin:CreateDockWidgetPluginGuiAsync(
 	)
 )
 
+-- Visible for the first time when you download the plugin
+-- Edit the widget to be Enabled once the "Enabled" is set to true *set to true by default*
 EDIT(widget) {
 	Title = meta.name,
 	Enabled = Flux.model(enabled), --// Model the Enabled for sync
-	{
-		main(),
-	},
+	{ root() }, -- Parent the root inside of the widget
 }
 
 local function onButtonClicked(): ()
@@ -46,31 +44,41 @@ local function onButtonClicked(): ()
 	enabled:set(not enabled(), true)
 end
 
-local function onPluginUnloaded(): ()
-	-- TODO: If silence is set to false, Then log the plugin destroyed output!
-	logger("plugin_destroyed")
-	if collection.__Destroyed then return end
+local function onPluginRemoved(): ()
+	if collection:IsDestroyed() then return end
 
+	logger("plugin_destroyed")
 	collection:Destroy()
 end
 
 PLUGIN_BUTTON.Click:Connect(onButtonClicked)
-plugin.Unloading:Connect(onPluginUnloaded)
+plugin.Unloading:Connect(onPluginRemoved)
 
-if pluginSettings then
-	--// Set settings to previous saved settings
-	settings:set(pluginSettings)
-else
-	--// Replace settings with default setting instead, To have base value.
-	plugin:SetSetting("Attribute-Plus-Settings", defaultSettings)
+-- Check the empty values in setting, Concile it
+-- The concile process
+local concile = {}
+
+-- Loop through default settings to check what we're missing and what not
+for key, value in defaultSettings do
+	-- Check if the key exist inside of the settings
+	if not initialSettings[key] then
+		-- Process the key into settings
+		concile[key] = value
+	else
+		concile[key] = initialSettings[key]
+	end
 end
 
-local initNode = settings()
-widget.Enabled = initNode.enabledByDefault
+-- Reload the existing settings into the saved settings
+plugin:SetSetting(SETTING_KEY, concile)
 
-Flux.effect(Flux.on(settings, function()
+-- Should the widget be enabled by default (Depends on the conciled values)
+widget.Enabled = concile.enabledByDefault
+
+-- Reactive value (settings) will call the function when changed (Should update the data right there and then)
+Flux.effect(Flux.on(settings, function(): ()
 	local node = settings()
-	local success, err = pcall(function()
+	local success, err = pcall(function(): ()
 		plugin:SetSetting(SETTING_KEY, node)
 	end)
 

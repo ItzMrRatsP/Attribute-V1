@@ -7,13 +7,15 @@
 
 type emptyFunction = () -> ()
 export type Collector<T> = {
-	-- The methods for the Collector
+	-- Collector methods
 	Collect: (
 		self: Collector<T>,
 		object: T,
 		cleanup: string?,
 		additional: { index: any?, group: any? }
 	) -> (),
+
+	IsDestroyed: (self: Collector<T>) -> boolean,
 	CleanUp: (self: Collector<T>, group: string?) -> (),
 	Destroy: (self: Collector<T>) -> (),
 	LinkGroupToInstance: (self: Collector<T>, obj: Instance?, group: string?) -> (),
@@ -25,7 +27,7 @@ type CollectedObject<T, U> = {
 	object: T,
 	cleanup: U,
 	group: string?,
-	index: any, -- It can be string or number
+	index: any, -- Can be a string or number
 }
 
 local NOT_FOUND_ERROR = "%s not found in the objects, please provide valid index to remove"
@@ -56,7 +58,7 @@ local Collector = {}
 local Private = {}
 
 --[=[
-	Log function for logging the Collector added, removed and cleaned objects.
+	Logs an operation performed by the Collector.
 	1 = print
 	2 = warn
 	3 = error
@@ -69,7 +71,7 @@ function Private.tell(logString: any, level: number, ...): string
 end
 
 function Private.swoosh(collected: CollectedObject<Object, (Object) -> ()>)
-	-- We know there is a cleanup method
+	-- The cleanup method is already resolved, so call it directly.
 	local cleanup = collected.cleanup
 	if cleanup then
 		cleanup(collected.object)
@@ -81,37 +83,34 @@ function Private.swoosh(collected: CollectedObject<Object, (Object) -> ()>)
 
 	if objectType == "Instance" then
 		local destroyMethod = (object :: Instance).Destroy
-		if destroyMethod then
-			destroyMethod((object) :: Instance)
-		end
+		if destroyMethod then destroyMethod(object :: Instance) end
 	elseif objectType == "RBXScriptConnection" then
-		if not (object :: RBXScriptConnection).Connected then
-			return
-		end
+		if not (object :: RBXScriptConnection).Connected then return end
 
 		local disconnect = (object :: RBXScriptConnection).Disconnect
-		if disconnect then
-			disconnect(object :: RBXScriptConnection)
-		end
+		if disconnect then disconnect(object :: RBXScriptConnection) end
 	elseif objectType == "function" then
-		-- Call the function, Because in garbage collection we call function to clean it up.
-		(object :: emptyFunction)(object)
+		-- Functions are used as cleanup callbacks, so invoke them when cleaning up.
+		(object :: emptyFunction)()
 	elseif objectType == "thread" then
-		-- If thread is dead, We don't need to cancel it because It's already cancelled.
+		-- A dead thread has already finished and does not need to be cancelled.
 		local status = coroutine.status(object :: thread)
-		if status == "dead" then
-			return
-		end
+		if status == "dead" then return end
 
 		task.cancel(object :: thread)
 	end
+end
+
+-- Returns whether the Collector has been destroyed.
+function Private.IsDestroyed<T>(self): T
+	return self.__Destroyed
 end
 
 -- Collector.new -> Constructor function for the Collector class
 function Collector.new<T>(): Collector<T>
 	local self = {}
 
-	-- Default is the basic group, If you don't have any group for the :Collect() method then you can add object to the basic group.
+	-- Create the default group for objects that are not assigned to a specific group.
 	self._Groups = {
 		["Default"] = {},
 	}
@@ -124,12 +123,13 @@ function Collector.new<T>(): Collector<T>
 	self.Destroy = Private.Destroy
 	self.LinkToInstance = Private.LinkToInstance
 	self.LinkGroupToInstance = Private.LinkGroupToInstance
+	self.IsDestroyed = Private.IsDestroyed
 
 	return self :: Collector<T>
 end
 
--- index can act as group
-function Private:Add<T>(object: T, cleanupMethod: string?, additional: { group: any?, index: any? }) -- need to have group and index
+-- Adds an object to the Collector and optionally assigns it to a group and index.
+function Private:Add<T>(object: T, cleanupMethod: string?, additional: { group: any?, index: any? }) -- Additional options can specify a group and index.
 	if not object then
 		Private.tell(INVALID_OBJECT, 3, typeof(object))
 		return
@@ -178,13 +178,11 @@ function Private:Add<T>(object: T, cleanupMethod: string?, additional: { group: 
 		group = objectGroup,
 	}
 
-	-- Set the index of that object to collectedTable
+	-- Store the collected object by its assigned index.
 	self._AssignedObjects[objectIndex] = collectedTable
-	if not objectGroup then
-		return
-	end
+	if not objectGroup then return end
 
-	-- This will make sure to always have "self.Groups[group]", And set it afterward if it didn't exist.
+	-- Create the group if it does not already exist, then add the object to it.
 	local ourGroup: { [any]: any } = self._Groups[objectGroup] or {}
 	table.insert(ourGroup, collectedTable)
 	self._Groups[objectGroup] = ourGroup
@@ -200,6 +198,7 @@ function Private:LinkGroupToInstance(obj: Instance?, group: string?)
 		return
 	end
 
+	-- Clean up the specified group when the linked Instance is destroyed.
 	self:Add(obj.Destroying:Connect(function()
 		self:CleanUp(group)
 	end))
@@ -211,6 +210,7 @@ function Private:LinkToInstance(obj: Instance?)
 		return
 	end
 
+	-- Clean up the entire Collector when the linked Instance is destroyed.
 	self:Add(obj.Destroying:Connect(function()
 		self:CleanUp()
 	end))
@@ -227,8 +227,8 @@ function Private:Remove(index: string)
 end
 
 --[=[
-	What is group? When you add an object to the collector, you can specify a group for it. This is optional.
-	What does this do? This will remove all objects that were added to the collector. If you specified a group, it will only remove the objects in that group.
+	Removes all objects from the Collector, or only the objects belonging to a specified group.
+	Groups allow related objects to be cleaned up independently without affecting other objects.
 ]=]
 function Private:CleanUp(group: string?)
 	local toCleanup = nil
@@ -241,18 +241,16 @@ function Private:CleanUp(group: string?)
 		toCleanup = self._Groups[group]
 		self._Groups[group] = nil
 	else
+		-- Clone the assigned objects before clearing them so they can still be cleaned up.
 		toCleanup = table.clone(self._AssignedObjects)
 		table.clear(self._AssignedObjects :: { [any]: Object })
 	end
 
 	for _, object in toCleanup do
-		-- For fusion error
-		-- If there is assigned object in self.AssignedObjects then remove it.
-		if self._AssignedObjects[object.index] then
-			self._AssignedObjects[object.index] = nil
-		end
+		-- Remove the object from the assigned objects table if it is still present.
+		if self._AssignedObjects[object.index] then self._AssignedObjects[object.index] = nil end
 
-		-- Remove the object
+		-- Run the object's cleanup method.
 		Private.swoosh(object)
 	end
 end
@@ -264,5 +262,5 @@ function Private:Destroy()
 	self.__Destroyed = true
 end
 
--- So there won't be any modifiction on the "Collector" table.
+-- Prevent modifications to the Collector table.
 return table.freeze(Collector :: { new: () -> Collector<any> })
