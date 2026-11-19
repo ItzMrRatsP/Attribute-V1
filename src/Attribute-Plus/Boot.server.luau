@@ -13,16 +13,15 @@ local toolbar = plugin:CreateToolbar(meta.name)
 local pluginSettings = plugin:GetSetting(SETTING_KEY)
 
 const EDIT = Flux.edit
-
-local enableAttributePlus = toolbar:CreateButton(
-	"enable_attribute_plus",
-	"Enable the Attribute Plus interface",
+const PLUGIN_BUTTON = toolbar:CreateButton(
+	"open_attribute_plus",
+	"Enables the Attribute Plus interface, providing access to its enhanced attribute management features.",
 	meta.icon,
 	meta.name
 )
 
 local widget = plugin:CreateDockWidgetPluginGuiAsync(
-	"__attributes__",
+	"Attributes_Widget",
 	DockWidgetPluginGuiInfo.new(
 		Enum.InitialDockState.Right, --// Default, Docker should be at right instead of left
 		false,
@@ -55,7 +54,7 @@ local function onPluginUnloaded(): ()
 	collection:Destroy()
 end
 
-enableAttributePlus.Click:Connect(onButtonClicked)
+PLUGIN_BUTTON.Click:Connect(onButtonClicked)
 plugin.Unloading:Connect(onPluginUnloaded)
 
 if pluginSettings then
