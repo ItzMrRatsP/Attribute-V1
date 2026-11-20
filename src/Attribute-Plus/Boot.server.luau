@@ -44,17 +44,6 @@ EDIT(widget) {
 	{ root() }, -- Parent the root inside of the widget
 }
 
-const PRE_RENDER_CONNECTION = RunService.PreRender:Connect(function(a0: number)
-	local relative = widget:GetRelativeMousePosition()
-	local absSize = widget.AbsoluteSize
-	mouse:set(
-		Vector2.new(
-			math.clamp(relative.X, 15, math.max(absSize.X - X_PADDING, 15)),
-			math.min(relative.Y, absSize.Y - Y_PADDING)
-		)
-	)
-end)
-
 local function onButtonClicked(): ()
 	-- On button clicked, do as stated
 	enabled:set(not enabled(), true)
@@ -73,8 +62,7 @@ plugin.Unloading:Connect(onPluginRemoved)
 
 -- Check the empty values in setting, Concile it
 -- The concile process
--- @TODO: To fix: Settings not saving
-local reconcile = {}
+local concile = {}
 
 -- Loop through default settings to check what we're missing and what not
 for key, value in defaultSettings do
@@ -86,6 +74,8 @@ for key, value in defaultSettings do
 		reconcile[key] = initialSettings[key]
 	end
 end
+
+-- Check when mouse of the user clicked
 
 print(reconcile)
 
