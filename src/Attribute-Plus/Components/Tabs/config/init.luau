@@ -26,9 +26,10 @@ return function(): TextButton
 	}
 
 	for key, value in settings() do
-		local valueType = typeof(value)
-		local typeCallFunction = settingsDirectory[valueType] :: ((value: any) -> Frame)?
-		if typeCallFunction then
+		local typeOfValue = typeof(value)
+		local typeOptionFunction = settingsDirectory[typeOfValue] :: ((value: any) -> Frame)?
+
+		if typeOptionFunction then
 			local isMouseHovered = Flux(false)
 			NEW("Frame") {
 				Size = UDim2.fromScale(0.975, 0.045),
@@ -86,7 +87,7 @@ return function(): TextButton
 								CornerRadius = UDim.new(0.05, 0),
 							},
 
-							typeCallFunction(key),
+							typeOptionFunction(key),
 						},
 					},
 				},

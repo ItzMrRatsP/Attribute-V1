@@ -6,7 +6,7 @@ const NEW = Flux.new
 
 return function(register): ()
 	register("number", function(key: string)
-		local text = Flux()
+		local text = Flux(0)
 
 		local function onTextFocusLost(pressed: boolean)
 			if not pressed then return end

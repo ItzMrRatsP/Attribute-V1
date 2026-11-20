@@ -5,7 +5,7 @@ const NEW = Flux.new
 
 return function(register): ()
 	register("string", function(instance: Instance, attribute: string): TextBox
-		local function WithDefault(val, default)
+		local function WithDefault<T>(val: Flux.Node<T>, default: T): Flux.Node<T>
 			return Flux(function(): any
 				return if val() ~= nil then val() else default
 			end)
@@ -16,13 +16,18 @@ return function(register): ()
 			if not pressed then return end
 			instance:SetAttribute(attribute, text())
 		end
+
+		-- Create the String option
 		return NEW("TextBox") {
-			TextScaled = true,
+			-- TextScaled = true,
+			TextWrapped = true,
+			TextSize = 15,
 			ClearTextOnFocus = false,
 			TextColor3 = studioColors.MainText,
 			PlaceholderColor3 = studioColors.DimmedText,
 			PlaceholderText = text,
 			BackgroundTransparency = 1,
+			AutomaticSize = Enum.AutomaticSize.Y,
 			Size = UDim2.fromScale(1, 1),
 
 			--// Two way sync again

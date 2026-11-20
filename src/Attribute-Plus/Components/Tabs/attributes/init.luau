@@ -1,13 +1,18 @@
+local StudioService = game:GetService("StudioService")
+
 local Flux = require(script.Parent.Parent.Parent.Packages.Flux)
-local attributeTypeDirectory = require(script.attributeTypeDirectory)
+local TypesDirectory = require(script.TypesDirectory)
+local clicked = require(script.Parent.Parent.Parent.Modules.clicked)
 local collection = require(script.Parent.Parent.Parent.Modules.collection)
-local icons = require(script.Parent.Parent.Parent.Modules.icons)
+local mouse = require(script.Parent.Parent.Parent.Modules.mouse)
 local payload = require(script.Parent.Parent.Parent.Modules.gameInstances)
 local scaleContent = require(script.Parent.Parent.Parent.Helpers.scaleContent)
 local searchDirectory = require(script.Parent.Parent.Parent.Modules.searchPath)
 local searchValue = require(script.Parent.Parent.Parent.Modules.searchValue)
 local settings = require(script.Parent.Parent.Parent.Modules.settings)
+local showOpts = require(script.Parent.Parent.Parent.Modules.showOpts)
 local studioColors = require(script.Parent.Parent.Parent.Modules.studioColors)
+local targetInstance = require(script.Parent.Parent.Parent.Modules.targetInstance)
 local totalOverZero = require(script.Parent.Parent.Parent.Helpers.totalOverZero)
 
 local HEIGHT_PADDING = 30
@@ -17,8 +22,8 @@ const NEW = Flux.new
 const SPRING = Flux.spring
 const FOR_PAIRS = Flux.forValue
 
-const Y_SIZE = 45
-const ICON_SIZE = 25
+const Y_SIZE = 30
+const ICON_SIZE = 15
 
 return function(): Frame
 	--[=[
@@ -130,13 +135,20 @@ return function(): Frame
 	--// Goes through the children of directories to fetch the instances
 	local function refetchPayload(): ()
 		local finalResult = {}
+		local function bindInstance(instance: Instance)
+			local attributeNode = searchValue()
+			if instance:GetAttribute(attributeNode) then finalResult[instance] = instance end
+			collection:Collect(attributeChangedSignal(instance, attributeNode, "Disconnect"))
+		end
+
 		for _, directory in searchDirectory do
-			local childrenOfDirectory = getChildren(directory)
+			-- Should the directory be searched too
+			bindInstance(directory)
+
 			--// The instances of the directory- Note: Add a way to check if instance attribute was changed or not
+			local childrenOfDirectory = getChildren(directory)
 			for _, instance: Instance in childrenOfDirectory do
-				local attributeNode = searchValue()
-				if instance:GetAttribute(attributeNode) then finalResult[instance] = instance end
-				collection:Collect(attributeChangedSignal(instance, attributeNode, "Disconnect"))
+				bindInstance(instance)
 			end
 		end
 
@@ -183,6 +195,15 @@ return function(): Frame
 
 				{
 					UI_LIST_LAYOUT,
+					-- Add padding
+					NEW("Frame") {
+						LayoutOrder = -2,
+						Size = UDim2.new(1, 0, 0, 15),
+						BackgroundTransparency = 1,
+						BorderSizePixel = 0,
+						Name = "__PADDING__",
+					},
+
 					NEW("TextLabel") {
 						Visible = Flux(function(): boolean
 							return totalOverZero(payload)
@@ -192,7 +213,7 @@ return function(): Frame
 						-- Position = UDim2.fromScale(X_PADDING, 0),
 						TextColor3 = studioColors.SubText,
 						TextTransparency = 0.75,
-						Size = UDim2.fromScale(0.8, 0.085),
+						Size = UDim2.new(0.8, 0, 0, 25),
 						BackgroundTransparency = 1,
 						TextXAlignment = Enum.TextXAlignment.Center,
 						LayoutOrder = -1,
@@ -206,7 +227,6 @@ return function(): Frame
 
 					FOR_PAIRS(payload, function(_: Instance, value: Instance): TextButton
 						local name = Flux.property(value, "Name")
-						local content = icons[string.lower(value.ClassName)]
 						local isMouseHovered = Flux(false)
 
 						-- Check the type of the attribute
@@ -215,9 +235,28 @@ return function(): Frame
 						local typeOfNode = type(valueOfNode)
 
 						return NEW("TextButton") {
+							AutomaticSize = Enum.AutomaticSize.Y,
 							Size = UDim2.new(1, 0, 0, Y_SIZE),
 							BackgroundColor3 = studioColors.BackgroundColor,
 							BackgroundTransparency = 0.65,
+
+							-- We can pop up the "options" section whenever someone click on it
+							MouseButton2Click = function()
+								local targetNode = targetInstance()
+								if targetNode then
+									if targetNode == value then
+										targetInstance:set(nil)
+										showOpts:set(false)
+										return
+									end
+									targetInstance:set(nil)
+								else
+									targetInstance:set(value)
+									showOpts:set(true)
+								end
+
+								clicked:set(mouse:get(), true)
+							end,
 
 							MouseLeave = function()
 								isMouseHovered:set(false)
@@ -227,25 +266,25 @@ return function(): Frame
 							end,
 
 							{
-								NEW("UICorner") {
-									CornerRadius = UDim.new(0.1, 0),
-								},
+								-- NEW("UICorner") {
+								-- 	CornerRadius = UDim.new(0.1, 0),
+								-- },
 
 								NEW("Frame") {
 									Size = UDim2.fromScale(1, 1),
 									BackgroundTransparency = SPRING(
 										Flux(function(): number
-											return if isMouseHovered() then 0.65 else 1
+											return if isMouseHovered() then 0.95 else 1
 										end),
 										4.5,
 										0.85
 									),
 
-									{
-										NEW("UICorner") {
-											CornerRadius = UDim.new(0.1, 0),
-										},
-									},
+									-- {
+									-- 	NEW("UICorner") {
+									-- 		CornerRadius = UDim.new(0.1, 0),
+									-- 	},
+									-- },
 								},
 
 								NEW("Frame") {
@@ -266,16 +305,21 @@ return function(): Frame
 										},
 
 										NEW("Frame") {
-											Size = UDim2.fromScale(0.2, 1),
+											Size = UDim2.new(0.2, 0, 0, 20),
+											AutomaticSize = Flux(function()
+												local node = settings()
+												return if node.expandStrings
+													then Enum.AutomaticSize.Y
+													else Enum.AutomaticSize.None
+											end),
 											LayoutOrder = 3,
-											BackgroundTransparency = 0.85,
+											BorderSizePixel = 2,
+											BorderColor3 = studioColors.Border,
+											BackgroundTransparency = 1,
 
 											{
-												if attributeTypeDirectory[typeOfNode]
-													then attributeTypeDirectory[typeOfNode](
-														value,
-														node
-													)
+												if TypesDirectory[typeOfNode]
+													then TypesDirectory[typeOfNode](value, node)
 													else nil,
 											},
 										},
@@ -286,7 +330,7 @@ return function(): Frame
 											LayoutOrder = 2,
 											-- Position = UDim2.fromScale(X_PADDING, 0),
 											TextColor3 = studioColors.MainText,
-											Size = UDim2.fromScale(0.65, 1),
+											Size = UDim2.new(0.65, 0, 0, 25),
 											BackgroundTransparency = 1,
 											TextXAlignment = Enum.TextXAlignment.Left,
 
@@ -304,7 +348,7 @@ return function(): Frame
 
 											BackgroundTransparency = 1,
 											ImageTransparency = 0.15,
-											Image = content.Image,
+											Image = StudioService:GetClassIcon(value.ClassName).Image,
 											Size = UDim2.fromOffset(ICON_SIZE, ICON_SIZE),
 
 											{
@@ -326,7 +370,7 @@ return function(): Frame
 				ClearTextOnFocus = false,
 				TextColor3 = studioColors.MainText,
 				PlaceholderColor3 = studioColors.DimmedText,
-				PlaceholderText = "Keyword Attribute",
+				PlaceholderText = "Search",
 
 				AnchorPoint = Vector2.new(0.5, 0),
 				Position = UDim2.fromScale(0.5, 0),
@@ -345,9 +389,9 @@ return function(): Frame
 					NEW("UITextSizeConstraint") {
 						MaxTextSize = 20,
 					},
-					NEW("UICorner") {
-						CornerRadius = UDim.new(0.1, 0),
-					},
+					-- NEW("UICorner") {
+					-- 	CornerRadius = UDim.new(0.1, 0),
+					-- },
 				},
 			},
 		},

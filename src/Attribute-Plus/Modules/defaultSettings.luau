@@ -1,6 +1,8 @@
 return {
-	silence = false,
+	-- silence = false,
 	descendents = true,
-	thread = false,
 	enabledByDefault = true,
+	expandStrings = false,
+
+	-- thread = false,
 }

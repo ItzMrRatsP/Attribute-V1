@@ -14,7 +14,7 @@ const FOR_PAIRS = Flux.forValue
 const SPRING = Flux.spring
 
 return function(tabs: { id: string, component: () -> () }): Frame
-	local openTab = Flux("Attributes")
+	local openTab = Flux("Find")
 	return NEW("Frame") {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
