@@ -135,20 +135,13 @@ return function(): Frame
 	--// Goes through the children of directories to fetch the instances
 	local function refetchPayload(): ()
 		local finalResult = {}
-		local function bindInstance(instance: Instance)
-			local attributeNode = searchValue()
-			if instance:GetAttribute(attributeNode) then finalResult[instance] = instance end
-			collection:Collect(attributeChangedSignal(instance, attributeNode, "Disconnect"))
-		end
-
 		for _, directory in searchDirectory do
-			-- Should the directory be searched too
-			bindInstance(directory)
-
-			--// The instances of the directory- Note: Add a way to check if instance attribute was changed or not
 			local childrenOfDirectory = getChildren(directory)
+			--// The instances of the directory- Note: Add a way to check if instance attribute was changed or not
 			for _, instance: Instance in childrenOfDirectory do
-				bindInstance(instance)
+				local attributeNode = searchValue()
+				if instance:GetAttribute(attributeNode) then finalResult[instance] = instance end
+				collection:Collect(attributeChangedSignal(instance, attributeNode, "Disconnect"))
 			end
 		end
 

@@ -5,7 +5,7 @@ const NEW = Flux.new
 
 return function(register): ()
 	register("string", function(instance: Instance, attribute: string): TextBox
-		local function WithDefault<T>(val: Flux.Node<T>, default: T): Flux.Node<T>
+		local function WithDefault(val, default)
 			return Flux(function(): any
 				return if val() ~= nil then val() else default
 			end)
