@@ -3,7 +3,7 @@ local settings = require(script.Parent.Parent.Parent.Parent.Parent.Modules.setti
 local studioColors = require(script.Parent.Parent.Parent.Parent.Parent.Modules.studioColors)
 
 const NEW = Flux.new
-const BOOLEAN_SIZE = 25
+const BOOLEAN_SIZE = 15
 
 return function(register): ()
 	register("boolean", function(key: string): TextButton

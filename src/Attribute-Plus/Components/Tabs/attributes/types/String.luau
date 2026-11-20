@@ -16,13 +16,17 @@ return function(register): ()
 			if not pressed then return end
 			instance:SetAttribute(attribute, text())
 		end
+
 		return NEW("TextBox") {
-			TextScaled = true,
+			-- TextScaled = true,
+			TextWrapped = true,
+			TextSize = 15,
 			ClearTextOnFocus = false,
 			TextColor3 = studioColors.MainText,
 			PlaceholderColor3 = studioColors.DimmedText,
 			PlaceholderText = text,
 			BackgroundTransparency = 1,
+			AutomaticSize = Enum.AutomaticSize.Y,
 			Size = UDim2.fromScale(1, 1),
 
 			--// Two way sync again

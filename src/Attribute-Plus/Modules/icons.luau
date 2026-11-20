@@ -1,11 +1,12 @@
 local Studio = game:GetService("StudioService")
 
-local module = {}
-
-module.model = Studio:GetClassIcon("Model")
-module.moduleScript = Studio:GetClassIcon("ModuleScript")
-module.part = Studio:GetClassIcon("Part")
-module.folder = Studio:GetClassIcon("Folder")
-module.spawnlocation = Studio:GetClassIcon("SpawnLocation")
+local module = {
+	model = Studio:GetClassIcon("Model"),
+	moduleScript = Studio:GetClassIcon("ModuleScript"),
+	part = Studio:GetClassIcon("Part"),
+	folder = Studio:GetClassIcon("Folder"),
+	spawnlocation = Studio:GetClassIcon("SpawnLocation"),
+	weld = Studio:GetClassIcon("Weld"),
+}
 
 return module
