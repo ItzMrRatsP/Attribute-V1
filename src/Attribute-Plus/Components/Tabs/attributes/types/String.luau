@@ -17,7 +17,6 @@ return function(register): ()
 			instance:SetAttribute(attribute, text())
 		end
 
-		-- Create the String option
 		return NEW("TextBox") {
 			-- TextScaled = true,
 			TextWrapped = true,

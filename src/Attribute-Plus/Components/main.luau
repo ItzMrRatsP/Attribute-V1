@@ -17,13 +17,13 @@ return function(): Frame
 			options(),
 			tab {
 				{
-					id = "Find",
-					component = attributes,
+					id = "Attributes",
+					component = attributesTab,
 				},
 
 				{
-					id = "Configs",
-					component = config,
+					id = "Settings",
+					component = settingsTab,
 				},
 			},
 		},
