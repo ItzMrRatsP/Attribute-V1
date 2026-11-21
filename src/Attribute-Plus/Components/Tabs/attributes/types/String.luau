@@ -17,15 +17,6 @@ return function(register): ()
 			instance:SetAttribute(node, text())
 		end
 
-		-- EDIT(instance) {
-		-- 	__ATTR = {
-		-- 		[node] = function(new)
-		-- 			text:set(new)
-		-- 			return placeHolderValue:get()
-		-- 		end,
-		-- 	},
-		-- }
-
 		return NEW("TextBox") {
 			TextWrapped = true,
 			TextSize = 15,

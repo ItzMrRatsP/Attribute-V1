@@ -151,13 +151,10 @@ return function(): Frame
 			end
 		end
 
-		payload:set({}, true)
+		-- payload:set({}, true)
+		-- payload:update()
+		payload:set(finalResult)
 		payload:update()
-
-		task.defer(function()
-			payload:set(finalResult)
-			payload:update()
-		end)
 	end
 
 	local function loadPayload(): ()
@@ -168,7 +165,7 @@ return function(): Frame
 	end
 
 	bindSignals()
-	collection:Collect(Flux.effect(Flux.on(settings, loadPayload)), "Destroy")
+	Flux.effect(Flux.on(settings, loadPayload))
 
 	const UI_LIST_LAYOUT = NEW("UIListLayout") {
 		Padding = UDim.new(0, 5),
