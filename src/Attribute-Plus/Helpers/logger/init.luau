@@ -11,14 +11,12 @@ type log = {
 	level: number,
 }
 
-local outputStringFormat = "[LOG]: %s"
+local outputStringFormat = "%s"
 
 return function(logType: string, ...): ()
 	-- Silenced the settings
 	local peekSettings = settings()
-	if peekSettings.silence then
-		return
-	end
+	if peekSettings.silence then return end
 
 	local logMessage = logTypes[logType] :: log?
 	local formatString = string.format(outputStringFormat, string.format(logMessage.message, ...))

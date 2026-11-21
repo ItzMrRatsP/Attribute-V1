@@ -76,37 +76,33 @@ plugin.Unloading:Connect(onPluginRemoved)
 -- @TODO: To fix: Settings not saving
 local reconcile = {}
 
--- Loop through default settings to check what we're missing and what not
 for key, value in defaultSettings do
 	-- Check if the key exist inside of the settings
-	if not initialSettings[key] then
+	if initialSettings[key] ~= nil then
 		-- Process the key into settings
-		reconcile[key] = value
-	else
 		reconcile[key] = initialSettings[key]
+	else
+		reconcile[key] = value
 	end
 end
 
-print(reconcile)
-
--- Check when mouse of the user clicked
 -- Reload the existing settings into the saved settings
 plugin:SetSetting(SETTING_KEY, reconcile)
+settings:set(reconcile, true)
 
 -- Should the widget be enabled by default (Depends on the conciled values)
 widget.Enabled = reconcile.enabledByDefault
 
 -- Reactive value (settings) will call the function when changed (Should update the data right there and then)
-Flux.effect(Flux.on(settings, function(): ()
-	local node = settings()
-	local success, err = pcall(function(): ()
-		plugin:SetSetting(SETTING_KEY, node)
-	end)
+collection:Collect(
+	Flux.effect(Flux.on(settings, function(): ()
+		local node = settings()
+		local success, err = pcall(function(): ()
+			plugin:SetSetting(SETTING_KEY, node)
+		end)
 
-	if not success then
+		if success then return end
 		logger("settings_save_failure", err)
-		return
-	end
-
-	logger("successfully_saved_settings")
-end))
+	end)),
+	"Destroy"
+)

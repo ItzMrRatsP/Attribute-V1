@@ -4,10 +4,6 @@ local Flux = require(script.Parent.Parent.Parent.Packages.Flux)
 local TypesDirectory = require(script.TypesDirectory)
 local clicked = require(script.Parent.Parent.Parent.Modules.clicked)
 local collection = require(script.Parent.Parent.Parent.Modules.collection)
-<<<<<<< HEAD
-=======
-local icons = require(script.Parent.Parent.Parent.Modules.icons)
->>>>>>> b962254eff4437d63e8c7519409f876fa91da13d
 local mouse = require(script.Parent.Parent.Parent.Modules.mouse)
 local payload = require(script.Parent.Parent.Parent.Modules.gameInstances)
 local scaleContent = require(script.Parent.Parent.Parent.Helpers.scaleContent)
@@ -155,11 +151,14 @@ return function(): Frame
 
 	bindSignals()
 
-	Flux.effect(Flux.on(settings, function()
-		collection:CleanUp()
-		bindSignals()
-		refetchPayload()
-	end))
+	collection:Collect(
+		Flux.effect(Flux.on(settings, function()
+			collection:CleanUp()
+			bindSignals()
+			refetchPayload()
+		end)),
+		"Destroy"
+	)
 
 	const UI_LIST_LAYOUT = NEW("UIListLayout") {
 		Padding = UDim.new(0, 5),

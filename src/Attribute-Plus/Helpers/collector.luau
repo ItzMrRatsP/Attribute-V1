@@ -258,7 +258,6 @@ end
 function Private:Destroy()
 	self:CleanUp()
 	table.clear(self)
-
 	self.__Destroyed = true
 end
 
