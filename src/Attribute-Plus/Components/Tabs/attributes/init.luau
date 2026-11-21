@@ -26,6 +26,7 @@ const Y_SIZE = 30
 const ICON_SIZE = 15
 
 return function(): Frame
+	local searchText = Flux("")
 	--[=[
         fetch the children of the "root"
         @param root Where should the functions `GetChildren` *or* `GetDescendants` be called
@@ -39,9 +40,14 @@ return function(): Frame
 		return if node.descendents then root:GetDescendants() else root:GetChildren()
 	end
 
-	local function getEvent(path: Instance)
-		const node = settings()
-		return if node.descendents
+	local function getEvent(
+		path: Instance?
+	): { added: RBXScriptSignal<Instance>, removed: RBXScriptSignal<Instance> }
+		if not path:IsA("Instance") then
+			error(`Path must be an instance, Can't use any methods on type {typeof(path)}`)
+		end
+		const NODE = settings()
+		return if NODE.descendents -- Setting option for checking descendents or not
 			then {
 				added = path.DescendantAdded,
 				removed = path.DescendantRemoving,
@@ -145,20 +151,24 @@ return function(): Frame
 			end
 		end
 
-		payload:set(finalResult, true)
+		payload:set({}, true)
 		payload:update()
+
+		task.defer(function()
+			payload:set(finalResult)
+			payload:update()
+		end)
+	end
+
+	local function loadPayload(): ()
+		collection:CleanUp()
+
+		refetchPayload()
+		bindSignals()
 	end
 
 	bindSignals()
-
-	collection:Collect(
-		Flux.effect(Flux.on(settings, function()
-			collection:CleanUp()
-			bindSignals()
-			refetchPayload()
-		end)),
-		"Destroy"
-	)
+	collection:Collect(Flux.effect(Flux.on(settings, loadPayload)), "Destroy")
 
 	const UI_LIST_LAYOUT = NEW("UIListLayout") {
 		Padding = UDim.new(0, 5),
@@ -191,7 +201,6 @@ return function(): Frame
 
 				{
 					UI_LIST_LAYOUT,
-					-- Add padding
 					NEW("Frame") {
 						LayoutOrder = -2,
 						Size = UDim2.new(1, 0, 0, 15),
@@ -204,7 +213,7 @@ return function(): Frame
 						Visible = Flux(function(): boolean
 							return totalOverZero(payload)
 						end),
-						Text = "no attributes found -- test",
+						Text = "No attributes found",
 						TextScaled = true,
 						-- Position = UDim2.fromScale(X_PADDING, 0),
 						TextColor3 = studioColors.SubText,
@@ -225,10 +234,12 @@ return function(): Frame
 						local name = Flux.property(value, "Name")
 						local isMouseHovered = Flux(false)
 
-						-- Check the type of the attribute
-						local node = searchValue()
-						local valueOfNode = value:GetAttribute(node)
-						local typeOfNode = type(valueOfNode)
+						local valueOfNode = Flux(function()
+							return value:GetAttribute(searchValue())
+						end)
+						local typeOfNode = Flux(function()
+							return type(valueOfNode())
+						end)
 
 						return NEW("TextButton") {
 							AutomaticSize = Enum.AutomaticSize.Y,
@@ -314,9 +325,13 @@ return function(): Frame
 											BackgroundTransparency = 1,
 
 											{
-												if TypesDirectory[typeOfNode]
-													then TypesDirectory[typeOfNode](value, node)
-													else nil,
+												Flux(function(): ()
+													-- Reactive
+													local node = typeOfNode()
+													return if TypesDirectory[node]
+														then TypesDirectory[node](value)
+														else nil
+												end),
 											},
 										},
 
@@ -375,10 +390,12 @@ return function(): Frame
 				BackgroundTransparency = 0.75,
 
 				--// Sync payload
-				Text = Flux.model(searchValue),
+				Text = Flux.model(searchText),
 				FocusLost = function(pressed): ()
 					if not pressed then return end
-					refetchPayload()
+
+					searchValue:set(searchText())
+					loadPayload()
 				end,
 
 				{

@@ -1,30 +1,38 @@
 local Flux = require(script.Parent.Parent.Parent.Parent.Parent.Packages.Flux)
+local searchValue = require(script.Parent.Parent.Parent.Parent.Parent.Modules.searchValue)
 local studioColors = require(script.Parent.Parent.Parent.Parent.Parent.Modules.studioColors)
 
 const NEW = Flux.new
 
 return function(register): ()
-	register("string", function(instance: Instance, attribute: string): TextBox
-		local function WithDefault(val, default)
-			return Flux(function(): any
-				return if val() ~= nil then val() else default
-			end)
-		end
+	register("string", function(instance: Instance): TextBox
+		local node = searchValue:get()
+		local text = Flux(instance, `${node}`)
+		local placeHolderValue = Flux(function()
+			return instance:GetAttribute(searchValue())
+		end)
 
-		local text = WithDefault(Flux(instance, `${attribute}`), "None")
 		local function onTextFocusLost(pressed: boolean)
 			if not pressed then return end
-			instance:SetAttribute(attribute, text())
+			instance:SetAttribute(node, text())
 		end
 
+		-- EDIT(instance) {
+		-- 	__ATTR = {
+		-- 		[node] = function(new)
+		-- 			text:set(new)
+		-- 			return placeHolderValue:get()
+		-- 		end,
+		-- 	},
+		-- }
+
 		return NEW("TextBox") {
-			-- TextScaled = true,
 			TextWrapped = true,
 			TextSize = 15,
 			ClearTextOnFocus = false,
 			TextColor3 = studioColors.MainText,
 			PlaceholderColor3 = studioColors.DimmedText,
-			PlaceholderText = text,
+			PlaceholderText = placeHolderValue,
 			BackgroundTransparency = 1,
 			AutomaticSize = Enum.AutomaticSize.Y,
 			Size = UDim2.fromScale(1, 1),
