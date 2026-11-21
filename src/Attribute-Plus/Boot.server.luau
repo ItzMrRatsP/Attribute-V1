@@ -94,15 +94,12 @@ settings:set(reconcile, true)
 widget.Enabled = reconcile.enabledByDefault
 
 -- Reactive value (settings) will call the function when changed (Should update the data right there and then)
-collection:Collect(
-	Flux.effect(Flux.on(settings, function(): ()
-		local node = settings()
-		local success, err = pcall(function(): ()
-			plugin:SetSetting(SETTING_KEY, node)
-		end)
+Flux.effect(Flux.on(settings, function(): ()
+	local node = settings()
+	local success, err = pcall(function(): ()
+		plugin:SetSetting(SETTING_KEY, node)
+	end)
 
-		if success then return end
-		logger("settings_save_failure", err)
-	end)),
-	"Destroy"
-)
+	if success then return end
+	logger("settings_save_failure", err)
+end))

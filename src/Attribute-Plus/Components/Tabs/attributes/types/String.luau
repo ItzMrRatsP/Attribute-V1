@@ -14,6 +14,8 @@ return function(register): ()
 
 		local function onTextFocusLost(pressed: boolean)
 			if not pressed then return end
+
+			placeHolderValue:set(text())
 			instance:SetAttribute(node, text())
 		end
 
