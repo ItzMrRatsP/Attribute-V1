@@ -9,6 +9,7 @@ local payload = require(script.Parent.Parent.Parent.Modules.gameInstances)
 local scaleContent = require(script.Parent.Parent.Parent.Helpers.scaleContent)
 local searchDirectory = require(script.Parent.Parent.Parent.Modules.searchPath)
 local searchValue = require(script.Parent.Parent.Parent.Modules.searchValue)
+local selected = require(script.Parent.Parent.Parent.Modules.selected)
 local settings = require(script.Parent.Parent.Parent.Modules.settings)
 local showOpts = require(script.Parent.Parent.Parent.Modules.showOpts)
 local studioColors = require(script.Parent.Parent.Parent.Modules.studioColors)
@@ -69,7 +70,6 @@ return function(): Frame
 			node[instance] = instance -- Key -> instance, Value -> instance
 			payload:set(node, true)
 		else
-			print("Remove Attribute from list queue")
 			node[instance] = nil
 			payload:set(node, true)
 		end
@@ -101,7 +101,7 @@ return function(): Frame
 					if attributeNode == "" then return end
 
 					local node = payload()
-					if instance:GetAttribute(attributeNode) then
+					if instance:GetAttribute(attributeNode) ~= nil then
 						node[instance] = instance
 						payload:set(node, true)
 						--// payload:update()
@@ -125,7 +125,7 @@ return function(): Frame
 					if attributeNode == "" then return end
 
 					local node = payload()
-					if instance:GetAttribute(attributeNode) then
+					if instance:GetAttribute(attributeNode) ~= nil then
 						--// Remove attribute and update game instances
 						node[instance] = nil
 						payload:set(node, true)
@@ -146,7 +146,9 @@ return function(): Frame
 			--// The instances of the directory- Note: Add a way to check if instance attribute was changed or not
 			for _, instance: Instance in childrenOfDirectory do
 				local attributeNode = searchValue()
-				if instance:GetAttribute(attributeNode) then finalResult[instance] = instance end
+				if instance:GetAttribute(attributeNode) ~= nil then
+					finalResult[instance] = instance
+				end
 				collection:Collect(attributeChangedSignal(instance, attributeNode, "Disconnect"))
 			end
 		end
@@ -244,6 +246,17 @@ return function(): Frame
 							BackgroundColor3 = studioColors.BackgroundColor,
 							BackgroundTransparency = 0.65,
 
+							Activated = function(): ()
+								local selectedNode = selected:get()
+								if selectedNode[value] then
+									selectedNode[value] = nil
+									selected:set(selectedNode, true)
+								else
+									selectedNode[value] = true
+									selected:set(selectedNode, true)
+								end
+							end,
+
 							-- We can pop up the "options" section whenever someone click on it
 							MouseButton2Click = function()
 								local targetNode = targetInstance()
@@ -273,6 +286,19 @@ return function(): Frame
 								-- NEW("UICorner") {
 								-- 	CornerRadius = UDim.new(0.1, 0),
 								-- },
+
+								NEW("Frame") {
+									BackgroundColor3 = studioColors.MainButton,
+									BackgroundTransparency = SPRING(
+										Flux(function()
+											return if selected()[value] then 0.75 else 1
+										end),
+										4.5,
+										0.85
+									),
+									Size = UDim2.fromScale(1, 1),
+									ZIndex = 5, -- ZIndex over the roof
+								},
 
 								NEW("Frame") {
 									Size = UDim2.fromScale(1, 1),
@@ -310,7 +336,7 @@ return function(): Frame
 
 										NEW("Frame") {
 											Size = UDim2.new(0.2, 0, 0, 20),
-											AutomaticSize = Flux(function()
+											AutomaticSize = Flux(function(): Enum.AutomaticSize
 												local node = settings()
 												return if node.expandStrings
 													then Enum.AutomaticSize.Y
