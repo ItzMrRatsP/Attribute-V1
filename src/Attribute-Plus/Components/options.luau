@@ -14,7 +14,7 @@ const SPRING = Flux.spring
 
 const FREQ, DAMP = 6, 1
 const X_SIZE = 130
-const PADDING = 2.5
+const PADDING = 1.25
 const BUTTON_Y_SIZE = 25
 const Z_INDEX = 40
 const BUTTON_TRANS = 0.75
@@ -110,7 +110,7 @@ return function(): Frame
 
 			-- TODO: Copy
 			-- ATTACH FUNCTION
-			CREATE_ACTION("Copy", function()
+			CREATE_ACTION("Copy", function(): ()
 				local attributeNode = searchValue:get()
 
 				local target = targetInstance:get()
