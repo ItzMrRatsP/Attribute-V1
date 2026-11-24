@@ -1,6 +1,4 @@
-local ServerStorage = game:GetService("ServerStorage")
-local Flux = require(ServerStorage["Attribute-Plus"].Packages.Flux)
-
+local Flux = require(script.Parent.Parent.Packages.Flux)
 return function(uiLayout: UIListLayout | UIGridLayout, offset: number?)
 	local a = Flux.property(uiLayout, "AbsoluteContentSize")
 	return Flux(function(): UDim2
