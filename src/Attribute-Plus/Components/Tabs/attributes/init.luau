@@ -1,20 +1,21 @@
 local StudioService = game:GetService("StudioService")
 
+local AttributesUtil = require(script.Parent.Parent.Parent.Modules.Util.AttributesUtil)
 local Flux = require(script.Parent.Parent.Parent.Packages.Flux)
 local TypesDirectory = require(script.TypesDirectory)
 local clicked = require(script.Parent.Parent.Parent.Modules.clicked)
-local collection = require(script.Parent.Parent.Parent.Modules.collection)
+local collector = require(script.Parent.Parent.Parent.Helpers.collector)
 local mouse = require(script.Parent.Parent.Parent.Modules.mouse)
 local payload = require(script.Parent.Parent.Parent.Modules.gameInstances)
 local scaleContent = require(script.Parent.Parent.Parent.Helpers.scaleContent)
-local searchDirectory = require(script.Parent.Parent.Parent.Modules.searchPath)
 local searchValue = require(script.Parent.Parent.Parent.Modules.searchValue)
 local selected = require(script.Parent.Parent.Parent.Modules.selected)
 local settings = require(script.Parent.Parent.Parent.Modules.settings)
 local showOpts = require(script.Parent.Parent.Parent.Modules.showOpts)
 local studioColors = require(script.Parent.Parent.Parent.Modules.studioColors)
 local targetInstance = require(script.Parent.Parent.Parent.Modules.targetInstance)
-local totalOverZero = require(script.Parent.Parent.Parent.Helpers.totalOverZero)
+
+const COLLECTION = collector.new()
 
 local HEIGHT_PADDING = 30
 local PADDING = 5
@@ -29,144 +30,17 @@ const ICON_SIZE = 15
 return function(): Frame
 	local searchText = Flux("")
 	--[=[
-        fetch the children of the "root"
-        @param root Where should the functions `GetChildren` *or* `GetDescendants` be called
+        Fetch the events from the path, Depending on the setting.descendents
     ]=]
-	local function getChildren<T, U>(root: Instance): T | U
-		-- @TODO: Use this case later (Custom Directory)
-		if not root:IsA("Instance") then
-			error(`Path must be an instance, Can't use any methods on type {typeof(root)}`)
-		end
-		const node = settings()
-		return if node.descendents then root:GetDescendants() else root:GetChildren()
-	end
-
-	local function getEvent(
-		path: Instance?
-	): { added: RBXScriptSignal<Instance>, removed: RBXScriptSignal<Instance> }
-		if not path:IsA("Instance") then
-			error(`Path must be an instance, Can't use any methods on type {typeof(path)}`)
-		end
-		const NODE = settings()
-		return if NODE.descendents -- Setting option for checking descendents or not
-			then {
-				added = path.DescendantAdded,
-				removed = path.DescendantRemoving,
-			}
-			else {
-				added = path.ChildAdded,
-				removed = path.ChildRemoved,
-			}
-	end
-
-	local function bindAttributeChanges(instance: Instance)
-		--// Values for the node and attributes
-		local node = payload()
-		local attributeNode = searchValue()
-
-		--// Assign unique cache
-		if instance:GetAttribute(attributeNode) ~= nil then
-			if node[instance] then return end
-			node[instance] = instance -- Key -> instance, Value -> instance
-			payload:set(node, true)
-		else
-			node[instance] = nil
-			payload:set(node, true)
-		end
-
-		--// Update the game instances at the end of the day
-		payload:update()
-	end
-
-	local function attributeChangedSignal(
-		instance: Instance,
-		attribute: string,
-		callback: (attributeName: string?, value: string?) -> ()
-	): RBXScriptConnection
-		return instance:GetAttributeChangedSignal(attribute):Connect(function(): ()
-			--// For syncing the client value across (@TODO: use later)
-			local node = instance:GetAttribute(attribute)
-			if callback and typeof(callback) == "function" then callback(attribute, node) end
-			--// Default binding
-			bindAttributeChanges(instance) -- Signal-frame check for the attribute value, To update the payload.
-		end)
-	end
-
-	local function bindSignals(): ()
-		for _, directory: Instance in searchDirectory do
-			local events = getEvent(directory)
-			collection:Collect(
-				events.added:Connect(function(instance: Instance)
-					local attributeNode = searchValue()
-					if attributeNode == "" then return end
-
-					local node = payload()
-					if instance:GetAttribute(attributeNode) ~= nil then
-						node[instance] = instance
-						payload:set(node, true)
-						--// payload:update()
-					end
-
-					--// Bind the changes regardless of the condition (globally)
-					collection:Collect(
-						instance:GetAttributeChangedSignal(attributeNode):Connect(function()
-							bindAttributeChanges(instance)
-						end),
-						"Disconnect"
-					)
-				end),
-
-				"Disconnect"
-			)
-
-			collection:Collect(
-				events.removed:Connect(function(instance): ()
-					local attributeNode = searchValue()
-					if attributeNode == "" then return end
-
-					local node = payload()
-					if instance:GetAttribute(attributeNode) ~= nil then
-						--// Remove attribute and update game instances
-						node[instance] = nil
-						payload:set(node, true)
-						payload:update()
-					end
-				end),
-
-				"Disconnect"
-			)
-		end
-	end
-
-	--// Goes through the children of directories to fetch the instances
-	local function refetchPayload(): ()
-		local finalResult = {}
-		for _, directory in searchDirectory do
-			local childrenOfDirectory = getChildren(directory)
-			--// The instances of the directory- Note: Add a way to check if instance attribute was changed or not
-			for _, instance: Instance in childrenOfDirectory do
-				local attributeNode = searchValue()
-				if instance:GetAttribute(attributeNode) ~= nil then
-					finalResult[instance] = instance
-				end
-				collection:Collect(attributeChangedSignal(instance, attributeNode, "Disconnect"))
-			end
-		end
-
-		-- payload:set({}, true)
-		-- payload:update()
-		payload:set(finalResult)
-		payload:update()
-	end
 
 	local function loadPayload(): ()
-		collection:CleanUp()
+		COLLECTION:CleanUp()
 
-		refetchPayload()
-		bindSignals()
+		AttributesUtil.refetchPayload(COLLECTION)
+		AttributesUtil.bindSignals(COLLECTION)
 	end
 
-	bindSignals()
+	AttributesUtil.bindSignals(COLLECTION)
 	Flux.effect(Flux.on(settings, loadPayload))
 
 	const UI_LIST_LAYOUT = NEW("UIListLayout") {
@@ -208,26 +82,55 @@ return function(): Frame
 						Name = "__PADDING__",
 					},
 
-					NEW("TextLabel") {
-						Visible = Flux(function(): boolean
-							return totalOverZero(payload)
-						end),
-						Text = "No attributes found",
-						TextScaled = true,
-						-- Position = UDim2.fromScale(X_PADDING, 0),
-						TextColor3 = studioColors.SubText,
-						TextTransparency = 0.75,
-						Size = UDim2.new(0.8, 0, 0, 25),
-						BackgroundTransparency = 1,
-						TextXAlignment = Enum.TextXAlignment.Center,
-						LayoutOrder = -1,
+					-- NEW("TextButton") {
+					-- 	BackgroundColor3 = studioColors.MainButton,
+					-- 	BackgroundTransparency = 0.75,
+					-- 	Size = UDim2.new(0.5, 0, 0, 25),
+					-- 	LayoutOrder = math.huge,
 
-						{
-							NEW("UITextSizeConstraint") {
-								MaxTextSize = 20,
-							},
-						},
-					},
+					-- 	{
+					-- 		NEW("UICorner") {
+					-- 			CornerRadius = UDim.new(0, 15),
+					-- 		},
+					-- 		NEW("TextLabel") {
+					-- 			Text = "Filter",
+					-- 			TextScaled = true,
+					-- 			TextColor3 = studioColors.MainText,
+					-- 			-- TextTransparency = 0.75,
+					-- 			Size = UDim2.fromScale(1, 1),
+					-- 			BackgroundTransparency = 1,
+					-- 			TextXAlignment = Enum.TextXAlignment.Center,
+					-- 			ZIndex = 99,
+
+					-- 			{
+					-- 				NEW("UITextSizeConstraint") {
+					-- 					MaxTextSize = 20,
+					-- 				},
+					-- 			},
+					-- 		},
+					-- 	},
+					-- },
+
+					-- NEW("TextLabel") {
+					-- 	Visible = Flux(function(): boolean
+					-- 		return totalOverZero(payload)
+					-- 	end),
+					-- 	Text = "No attributes found",
+					-- 	TextScaled = true,
+					-- 	-- Position = UDim2.fromScale(X_PADDING, 0),
+					-- 	TextColor3 = studioColors.SubText,
+					-- 	TextTransparency = 0.75,
+					-- 	Size = UDim2.new(0.8, 0, 0, 25),
+					-- 	BackgroundTransparency = 1,
+					-- 	TextXAlignment = Enum.TextXAlignment.Center,
+					-- 	LayoutOrder = -1,
+
+					-- 	{
+					-- 		NEW("UITextSizeConstraint") {
+					-- 			MaxTextSize = 20,
+					-- 		},
+					-- 	},
+					-- },
 
 					FOR_PAIRS(payload, function(_: Instance, value: Instance): TextButton
 						local name = Flux.property(value, "Name")
