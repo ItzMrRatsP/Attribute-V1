@@ -2,6 +2,7 @@ local directory = require(script.Parent.Parent.searchPath)
 local payload = require(script.Parent.Parent.gameInstances)
 local searchValue = require(script.Parent.Parent.searchValue)
 local settings = require(script.Parent.Parent.settings)
+
 const util = {}
 
 function util.getChildren(root: Instance): { Instance }
@@ -41,7 +42,6 @@ function util.refetchPayload(collector): ()
 		--// The instances of the directory- Note: Add a way to check if instance attribute was changed or not
 		for _, instance: Instance in childrenOfDirectory do
 			const NODE = payload:get()
-
 			local attributeNode = searchValue()
 			if instance:GetAttribute(attributeNode) ~= nil then
 				NODE[instance] = instance
@@ -49,8 +49,8 @@ function util.refetchPayload(collector): ()
 				payload:update()
 			end
 
-			collector:Collect(util.bindAttributeChanges(instance, attributeNode, "Disconnect"))
-			task.wait()
+			collector:Collect(util.bindAttributeChanges(instance, attributeNode), "Disconnect")
+			-- task.wait() -- The yield is too much
 		end
 	end
 end
@@ -79,6 +79,7 @@ function util.bindAttributeChanges(
 	attribute: string,
 	callback: (attributeName: string?, value: string?) -> ()
 ): RBXScriptConnection
+	assert(instance, "Instance must be valid instance")
 	return instance:GetAttributeChangedSignal(attribute):Connect(function(): ()
 		--// For syncing the client value across (@TODO: use later)
 		local node = instance:GetAttribute(attribute)
@@ -104,9 +105,11 @@ function util.bindSignals(collector): ()
 					--// payload:update()
 				end
 
+				print(instance, attributeNode)
+
 				collector:Collect(
-					instance:GetAttributeChangedSignal(attributeNode):Connect(function()
-						util.bindAttributeChanges(instance)
+					instance:GetAttributeChangedSignal(attributeNode):Connect(function(): ()
+						util.onAttributeChanged(instance)
 					end),
 					"Disconnect"
 				)

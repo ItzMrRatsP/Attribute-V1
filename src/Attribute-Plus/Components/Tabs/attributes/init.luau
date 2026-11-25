@@ -36,7 +36,7 @@ return function(): Frame
 	local function loadPayload(): ()
 		COLLECTION:CleanUp()
 
-		AttributesUtil.refetchPayload(COLLECTION)
+		task.spawn(AttributesUtil.refetchPayload, COLLECTION)
 		AttributesUtil.bindSignals(COLLECTION)
 	end
 
@@ -81,56 +81,6 @@ return function(): Frame
 						BorderSizePixel = 0,
 						Name = "__PADDING__",
 					},
-
-					-- NEW("TextButton") {
-					-- 	BackgroundColor3 = studioColors.MainButton,
-					-- 	BackgroundTransparency = 0.75,
-					-- 	Size = UDim2.new(0.5, 0, 0, 25),
-					-- 	LayoutOrder = math.huge,
-
-					-- 	{
-					-- 		NEW("UICorner") {
-					-- 			CornerRadius = UDim.new(0, 15),
-					-- 		},
-					-- 		NEW("TextLabel") {
-					-- 			Text = "Filter",
-					-- 			TextScaled = true,
-					-- 			TextColor3 = studioColors.MainText,
-					-- 			-- TextTransparency = 0.75,
-					-- 			Size = UDim2.fromScale(1, 1),
-					-- 			BackgroundTransparency = 1,
-					-- 			TextXAlignment = Enum.TextXAlignment.Center,
-					-- 			ZIndex = 99,
-
-					-- 			{
-					-- 				NEW("UITextSizeConstraint") {
-					-- 					MaxTextSize = 20,
-					-- 				},
-					-- 			},
-					-- 		},
-					-- 	},
-					-- },
-
-					-- NEW("TextLabel") {
-					-- 	Visible = Flux(function(): boolean
-					-- 		return totalOverZero(payload)
-					-- 	end),
-					-- 	Text = "No attributes found",
-					-- 	TextScaled = true,
-					-- 	-- Position = UDim2.fromScale(X_PADDING, 0),
-					-- 	TextColor3 = studioColors.SubText,
-					-- 	TextTransparency = 0.75,
-					-- 	Size = UDim2.new(0.8, 0, 0, 25),
-					-- 	BackgroundTransparency = 1,
-					-- 	TextXAlignment = Enum.TextXAlignment.Center,
-					-- 	LayoutOrder = -1,
-
-					-- 	{
-					-- 		NEW("UITextSizeConstraint") {
-					-- 			MaxTextSize = 20,
-					-- 		},
-					-- 	},
-					-- },
 
 					FOR_PAIRS(payload, function(_: Instance, value: Instance): TextButton
 						local name = Flux.property(value, "Name")
