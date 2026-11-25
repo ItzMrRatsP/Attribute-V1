@@ -33,26 +33,24 @@ end
 
 function util.refetchPayload(collector): ()
 	-- Reset last payload first
-	payload:set({}, true)
-	payload:update()
+	local finalPayload = {}
 
 	-- Update payload
 	for _, root in directory do
 		local childrenOfDirectory = util.getChildren(root)
 		--// The instances of the directory- Note: Add a way to check if instance attribute was changed or not
 		for _, instance: Instance in childrenOfDirectory do
-			const NODE = payload:get()
 			local attributeNode = searchValue()
 			if instance:GetAttribute(attributeNode) ~= nil then
-				NODE[instance] = instance
-				payload:set(NODE, true)
-				payload:update()
+				finalPayload[instance] = instance
 			end
 
 			collector:Collect(util.bindAttributeChanges(instance, attributeNode), "Disconnect")
-			-- task.wait() -- The yield is too much
 		end
 	end
+
+	payload:set(finalPayload, true)
+	payload:update()
 end
 
 function util.onAttributeChanged(instance: Instance)
@@ -79,9 +77,7 @@ function util.bindAttributeChanges(
 	attribute: string,
 	callback: (attributeName: string?, value: string?) -> ()
 ): RBXScriptConnection
-	assert(instance, "Instance must be valid instance")
 	return instance:GetAttributeChangedSignal(attribute):Connect(function(): ()
-		--// For syncing the client value across (@TODO: use later)
 		local node = instance:GetAttribute(attribute)
 		if callback and typeof(callback) == "function" then callback(attribute, node) end
 
@@ -104,8 +100,6 @@ function util.bindSignals(collector): ()
 					payload:set(node, true)
 					--// payload:update()
 				end
-
-				print(instance, attributeNode)
 
 				collector:Collect(
 					instance:GetAttributeChangedSignal(attributeNode):Connect(function(): ()

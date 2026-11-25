@@ -1,41 +1,79 @@
+local StudioService = game:GetService("StudioService")
 local AttributesUtil = require(script.Parent.Parent.Parent.Modules.Util.AttributesUtil)
 local Flux = require(script.Parent.Parent.Parent.Packages.Flux)
+local collection = require(script.Parent.Parent.Parent.Modules.collection)
 local collector = require(script.Parent.Parent.Parent.Helpers.collector)
 local directory = require(script.Parent.Parent.Parent.Modules.searchPath)
+local scaleContent = require(script.Parent.Parent.Parent.Helpers.scaleContent)
+local studioColors = require(script.Parent.Parent.Parent.Modules.studioColors)
 
 const NEW = Flux.new
+const FOR_PAIRS = Flux.forValue
+const LIST = Flux.list
+
 const COLLECTION = collector.new()
+collection:Collect(COLLECTION, "Destroy")
+
+local OVER_HEAD_SIZE = 30
+local PADDING = 10
+const FRAME_SIZE_Y = 300
+
+const ATTRIBUTE_ICON = StudioService:GetClassIcon("Workspace")
 
 -- Create Filter Tab
 return function(): Frame
+	-- Rewrite how this works
 	local list = Flux {}
 
 	const function insert(a0: Instance, key): ()
 		const NODE = list:get()
 		const VALUE = Flux(a0, `${key}`)
-		if NODE[key] then
-			NODE[key][a0] = VALUE
+
+		if NODE[key] and Flux.isNode(NODE[key]) then
+			const INSIDE_NODE = NODE[key]:get()
+			INSIDE_NODE[a0] = VALUE
+
+			NODE[key]:set(INSIDE_NODE, true)
+			NODE[key]:update()
 		else
-			NODE[key] = { [a0] = VALUE }
+			NODE[key] = Flux { [a0] = VALUE }
 		end
+
 		list:set(NODE, true)
+		list:update()
 	end
 
-	const function remove(a0: Instance, key)
+	const function remove(a0: Instance, key: string)
 		const NODE = list:get()
-		if NODE[key] then NODE[key][a0] = nil end
+		if NODE[key] then
+			const INSIDE_NODE = NODE[key]:get()
+			if INSIDE_NODE then
+				INSIDE_NODE[a0] = nil
+				NODE[key]:set(INSIDE_NODE)
+				NODE[key]:update()
+			end
+		end
 
 		list:set(NODE, true)
+		list:update()
 	end
 
 	const function bindAttributeEvents(inst: Instance, k: string): RBXScriptConnection
 		return inst:GetAttributeChangedSignal(k):Connect(function()
 			const VALUE = inst:GetAttribute(k)
 			const NODE = list:get()
+
+			-- Check this too
 			if VALUE == nil then
-				if NODE[k] and NODE[k][inst] then remove(inst, k) end
+				if NODE[k] then
+					const INSIDE_NODE = NODE[k]:get()
+					if INSIDE_NODE[inst] then remove(inst, k) end
+				end
 			else
-				if NODE[k] and not NODE[k][inst] then insert(inst, k) end
+				if NODE[k] then
+					const INSIDE_NODE = NODE[k]:get()
+					if not INSIDE_NODE[inst] then insert(inst, k) end
+				end
 			end
 		end)
 	end
@@ -45,8 +83,8 @@ return function(): Frame
 
 		COLLECTION:Collect(
 			events.added:Connect(function(a0: Instance)
-				for k, v in a0:GetAttributes() do
-					insert(a0, k, v)
+				for k in a0:GetAttributes() do
+					insert(a0, k)
 				end
 			end),
 			"Disconnect"
@@ -55,16 +93,16 @@ return function(): Frame
 		COLLECTION:Collect(
 			events.removed:Connect(function(a0: Instance)
 				for k in a0:GetAttributes() do
-					remove(k)
+					remove(a0, k)
 				end
 			end),
 			"Disconnect"
 		)
 
 		for _, instance in AttributesUtil.getChildren(root) do
-			for k, v in instance:GetAttributes() do
+			for k in instance:GetAttributes() do
 				COLLECTION:Collect(bindAttributeEvents(instance, k), "Disconnect")
-				insert(instance, k, v)
+				insert(instance, k)
 			end
 		end
 	end
@@ -73,10 +111,206 @@ return function(): Frame
 		setEvents(root)
 	end
 
-	return NEW("Frame") {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 0.75,
+	const UI_LIST_LAYOUT = NEW("UIListLayout") {
+		Padding = UDim.new(0, PADDING),
+		FillDirection = Enum.FillDirection.Vertical,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Top,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}
+
+	return NEW("ScrollingFrame") {
+		BackgroundTransparency = 1,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 4,
+		ScrollBarImageColor3 = studioColors.ScrollBar,
+		BorderSizePixel = 0,
+
+		-- I don't know why It's erroring for not using the () at the end
+		CanvasSize = Flux(function(): any
+			return scaleContent(UI_LIST_LAYOUT, 0)()
+		end),
+
+		-- Position = UDim2.fromOffset(0, 0),
+		Size = UDim2.new(1, 0, 1, 0),
 
 		-- Check the directory for all possible attributes
+		{
+			UI_LIST_LAYOUT,
+
+			--// PADDING FRAME
+			NEW("Frame") {
+				BackgroundTransparency = 1,
+				LayoutOrder = -1,
+				Size = UDim2.new(1, 0, 0, PADDING),
+			},
+
+			NEW("Frame") {
+				BackgroundTransparency = 1,
+				LayoutOrder = 1e9,
+				Size = UDim2.new(1, 0, 0, PADDING),
+			},
+			-- PADDING FRAME \\
+
+			FOR_PAIRS(list, function(index, value): Frame
+				const v2 = LIST {
+					gap = UDim.new(0, PADDING),
+					direction = Enum.FillDirection.Vertical,
+					horizontalAlign = Enum.HorizontalAlignment.Center,
+					verticalAlign = Enum.VerticalAlignment.Top,
+				}
+
+				const MAIN_FRAME = NEW("Frame") {
+					Size = UDim2.new(0.9, 0, 0, FRAME_SIZE_Y),
+					BorderColor3 = studioColors.Border,
+					BorderSizePixel = 2,
+					BackgroundColor3 = studioColors.BackgroundColor,
+					BackgroundTransparency = 0.65,
+					{
+
+						NEW("Frame") {
+							BackgroundColor3 = studioColors.InputFieldBackground,
+							BackgroundTransparency = 0.35,
+							Size = UDim2.new(1, 0, 0, OVER_HEAD_SIZE),
+
+							{
+								-- PADDING
+								LIST {
+									direction = Enum.FillDirection.Horizontal,
+									horizontalAlign = Enum.HorizontalAlignment.Left,
+									verticalAlign = Enum.VerticalAlignment.Center,
+								},
+
+								NEW("Frame") {
+									BackgroundTransparency = 1,
+									Size = UDim2.new(0, 15, 1, 0),
+									LayoutOrder = 0,
+								},
+
+								NEW("ImageLabel") {
+									BackgroundTransparency = 1,
+									Image = ATTRIBUTE_ICON.Image,
+									Size = UDim2.fromOffset(15, 15),
+									LayoutOrder = 1,
+								},
+
+								NEW("Frame") {
+									BackgroundTransparency = 1,
+									Size = UDim2.new(0, 10, 1, 0),
+									LayoutOrder = 2,
+								},
+
+								NEW("TextLabel") {
+									Text = index,
+									TextScaled = true,
+									LayoutOrder = 3,
+									TextColor3 = studioColors.MainText,
+									Size = UDim2.new(0.675, 0, 0, 25),
+									BackgroundTransparency = 1,
+									TextXAlignment = Enum.TextXAlignment.Left,
+
+									{
+										NEW("UITextSizeConstraint") {
+											MaxTextSize = 20,
+										},
+									},
+								},
+							},
+						},
+					},
+				}
+
+				NEW("ScrollingFrame") {
+					BackgroundTransparency = 1,
+					AutomaticCanvasSize = Enum.AutomaticSize.Y,
+					ScrollBarThickness = 4,
+					ScrollBarImageColor3 = studioColors.ScrollBar,
+					BorderSizePixel = 0,
+
+					CanvasSize = Flux(function(): any
+						return scaleContent(v2, 0)()
+					end),
+
+					Position = UDim2.fromOffset(0, OVER_HEAD_SIZE),
+					Size = UDim2.new(1, 0, 1, -OVER_HEAD_SIZE),
+					Parent = MAIN_FRAME,
+
+					{
+						v2,
+						FOR_PAIRS(value, function(a0)
+							a0 = a0:get()
+							return NEW("Frame") {
+								Size = UDim2.new(0.85, 0, 0, 45),
+								BackgroundColor3 = studioColors.BackgroundColor,
+
+								{
+									NEW("UIStroke") {
+										Color = studioColors.Border,
+										LineJoinMode = Enum.LineJoinMode.Round,
+										Thickness = 2,
+									},
+									NEW("UICorner") {
+										CornerRadius = UDim.new(0, 6),
+									},
+									LIST {
+										direction = Enum.FillDirection.Horizontal,
+										gap = UDim.new(0, 5),
+										verticalAlign = Enum.VerticalAlignment.Center,
+										horizontalAlign = Enum.HorizontalAlignment.Left,
+									},
+									NEW("Frame") {
+										BackgroundTransparency = 1,
+										Size = UDim2.new(0, 10, 1, 0),
+										LayoutOrder = 1,
+									},
+
+									-- CONTENT
+									NEW("ImageLabel") {
+										BackgroundTransparency = 1,
+										Image = StudioService:GetClassIcon(a0.ClassName).Image,
+										Size = UDim2.fromOffset(15, 15),
+										LayoutOrder = 2,
+									},
+
+									NEW("Frame") {
+										BackgroundTransparency = 1,
+										Size = UDim2.new(0, 10, 1, 0),
+										LayoutOrder = 3,
+									},
+
+									NEW("TextLabel") {
+										Text = a0.Name,
+										TextScaled = true,
+										LayoutOrder = 4,
+										TextColor3 = studioColors.MainText,
+										Size = UDim2.new(0.675, 0, 0, 25),
+										BackgroundTransparency = 1,
+										TextXAlignment = Enum.TextXAlignment.Left,
+
+										{
+											NEW("UITextSizeConstraint") {
+												MaxTextSize = 20,
+											},
+										},
+									},
+								},
+							}
+						end),
+						NEW("Frame") {
+							BackgroundTransparency = 1,
+							LayoutOrder = -1,
+							Size = UDim2.new(1, 0, 0, 10),
+						},
+						NEW("Frame") {
+							BackgroundTransparency = 1,
+							LayoutOrder = 1e9,
+							Size = UDim2.new(1, 0, 0, 10),
+						},
+					},
+				}
+
+				return MAIN_FRAME
+			end),
+		},
 	}
 end

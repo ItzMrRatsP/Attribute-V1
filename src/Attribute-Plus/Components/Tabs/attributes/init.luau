@@ -4,6 +4,7 @@ local AttributesUtil = require(script.Parent.Parent.Parent.Modules.Util.Attribut
 local Flux = require(script.Parent.Parent.Parent.Packages.Flux)
 local TypesDirectory = require(script.TypesDirectory)
 local clicked = require(script.Parent.Parent.Parent.Modules.clicked)
+local collection = require(script.Parent.Parent.Parent.Modules.collection)
 local collector = require(script.Parent.Parent.Parent.Helpers.collector)
 local mouse = require(script.Parent.Parent.Parent.Modules.mouse)
 local payload = require(script.Parent.Parent.Parent.Modules.gameInstances)
@@ -16,6 +17,7 @@ local studioColors = require(script.Parent.Parent.Parent.Modules.studioColors)
 local targetInstance = require(script.Parent.Parent.Parent.Modules.targetInstance)
 
 const COLLECTION = collector.new()
+collection:Collect(COLLECTION, "Destroy")
 
 local HEIGHT_PADDING = 30
 local PADDING = 5
