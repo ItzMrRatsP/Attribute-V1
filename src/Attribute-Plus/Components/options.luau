@@ -110,6 +110,8 @@ return function(): Frame
 
 			-- TODO: Copy
 			-- ATTACH FUNCTION
+			-- CREATE_ACTION(text, action)
+
 			CREATE_ACTION("Copy", function(): ()
 				local attributeNode = searchValue:get()
 
@@ -126,7 +128,9 @@ return function(): Frame
 			CREATE_ACTION("Paste", function()
 				local selection = selected:get()
 				local attributeNode = searchValue:get()
+
 				local copiedNode = copied:get()
+				if copiedNode == "" or copiedNode == nil then return end
 
 				if not totalOverZero(selection) then
 					-- TODO FIRST
