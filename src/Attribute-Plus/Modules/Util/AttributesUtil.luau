@@ -31,21 +31,28 @@ function util.getEvent(
 end
 
 function util.refetchPayload(collector): ()
-	local finalResult = {}
+	-- Reset last payload first
+	payload:set({}, true)
+	payload:update()
+
+	-- Update payload
 	for _, root in directory do
 		local childrenOfDirectory = util.getChildren(root)
 		--// The instances of the directory- Note: Add a way to check if instance attribute was changed or not
 		for _, instance: Instance in childrenOfDirectory do
+			const NODE = payload:get()
+
 			local attributeNode = searchValue()
-			if instance:GetAttribute(attributeNode) ~= nil then finalResult[instance] = instance end
+			if instance:GetAttribute(attributeNode) ~= nil then
+				NODE[instance] = instance
+				payload:set(NODE, true)
+				payload:update()
+			end
+
 			collector:Collect(util.bindAttributeChanges(instance, attributeNode, "Disconnect"))
+			task.wait()
 		end
 	end
-
-	-- payload:set({}, true)
-	-- payload:update()
-	payload:set(finalResult)
-	payload:update()
 end
 
 function util.onAttributeChanged(instance: Instance)
