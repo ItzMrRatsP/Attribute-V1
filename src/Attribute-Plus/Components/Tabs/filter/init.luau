@@ -117,13 +117,24 @@ return function(): Frame
 			"Disconnect"
 		)
 
-		for _, instance in AttributesUtil.getChildren(root) do
+		for _, a0 in AttributesUtil.getChildren(root) do
 			local v0 = {}
-			for k in instance:GetAttributes() do
-				COLLECTION:Collect(bindAttributeEvents(instance, k), "Disconnect")
-				insert(instance, k)
+			for k in a0:GetAttributes() do
+				COLLECTION:Collect(bindAttributeEvents(a0, k), "Disconnect")
+				insert(a0, k)
 				v0[k] = true
 			end
+
+			-- Bind
+			COLLECTION:Collect(
+				a0.AttributeChanged:Connect(function(k): ()
+					if v0[k] then return end -- pre-cached attribute
+
+					insert(a0, k)
+					v0[k] = true -- To avoid firing again
+				end),
+				"Disconnect"
+			)
 		end
 	end
 
