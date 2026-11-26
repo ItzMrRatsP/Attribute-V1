@@ -64,6 +64,7 @@ local function onPluginRemoved(): ()
 	if collection:IsDestroyed() then return end
 	logger("plugin_destroyed")
 
+	widget:Destroy()
 	collection:Destroy()
 	PRE_RENDER_CONNECTION:Disconnect()
 end

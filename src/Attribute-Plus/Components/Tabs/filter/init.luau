@@ -4,6 +4,7 @@ local Flux = require(script.Parent.Parent.Parent.Packages.Flux)
 local collection = require(script.Parent.Parent.Parent.Modules.collection)
 local collector = require(script.Parent.Parent.Parent.Helpers.collector)
 local directory = require(script.Parent.Parent.Parent.Modules.searchPath)
+local getTotal = require(script.Parent.Parent.Parent.Helpers.getTotal)
 local scaleContent = require(script.Parent.Parent.Parent.Helpers.scaleContent)
 local studioColors = require(script.Parent.Parent.Parent.Modules.studioColors)
 
@@ -52,6 +53,12 @@ return function(): Frame
 				NODE[key]:set(INSIDE_NODE)
 				NODE[key]:update()
 			end
+
+			-- Should we remove the key
+			if getTotal(NODE[key]:get()) <= 0 then
+				-- Remove the node
+				NODE[key] = nil
+			end
 		end
 
 		list:set(NODE, true)
@@ -83,9 +90,20 @@ return function(): Frame
 
 		COLLECTION:Collect(
 			events.added:Connect(function(a0: Instance)
+				local v0 = {}
 				for k in a0:GetAttributes() do
 					insert(a0, k)
+					v0[k] = true
 				end
+				COLLECTION:Collect(
+					a0.AttributeChanged:Connect(function(k): ()
+						if v0[k] then return end -- pre-cached attribute
+
+						insert(a0, k)
+						v0[k] = true -- To avoid firing again
+					end),
+					"Disconnect"
+				)
 			end),
 			"Disconnect"
 		)
@@ -100,9 +118,11 @@ return function(): Frame
 		)
 
 		for _, instance in AttributesUtil.getChildren(root) do
+			local v0 = {}
 			for k in instance:GetAttributes() do
 				COLLECTION:Collect(bindAttributeEvents(instance, k), "Disconnect")
 				insert(instance, k)
+				v0[k] = true
 			end
 		end
 	end
