@@ -1,6 +1,7 @@
 local StudioService = game:GetService("StudioService")
 local AttributesUtil = require(script.Parent.Parent.Parent.Modules.Util.AttributesUtil)
 local Flux = require(script.Parent.Parent.Parent.Packages.Flux)
+local TypesDirectory = require(script.Parent.attributes.TypesDirectory)
 local collection = require(script.Parent.Parent.Parent.Modules.collection)
 local collector = require(script.Parent.Parent.Parent.Helpers.collector)
 local directory = require(script.Parent.Parent.Parent.Modules.searchPath)
@@ -196,9 +197,9 @@ return function(): Frame
 					BorderColor3 = studioColors.Border,
 					BorderSizePixel = 2,
 					BackgroundColor3 = studioColors.BackgroundColor,
-					BackgroundTransparency = 0.65,
-					{
+					BackgroundTransparency = 0.5,
 
+					{
 						NEW("Frame") {
 							BackgroundColor3 = studioColors.InputFieldBackground,
 							BackgroundTransparency = 0.35,
@@ -268,10 +269,10 @@ return function(): Frame
 
 					{
 						v2,
-						FOR_PAIRS(value, function(a0)
+						FOR_PAIRS(value, function(a0): Frame
 							a0 = a0:get()
 							return NEW("Frame") {
-								Size = UDim2.new(0.85, 0, 0, 45),
+								Size = UDim2.new(0.95, 0, 0, 45),
 								BackgroundColor3 = studioColors.BackgroundColor,
 
 								{
@@ -280,9 +281,9 @@ return function(): Frame
 										LineJoinMode = Enum.LineJoinMode.Round,
 										Thickness = 2,
 									},
-									NEW("UICorner") {
-										CornerRadius = UDim.new(0, 6),
-									},
+									-- NEW("UICorner") {
+									-- 	CornerRadius = UDim.new(0, 6),
+									-- },
 									LIST {
 										direction = Enum.FillDirection.Horizontal,
 										gap = UDim.new(0, 5),
@@ -314,7 +315,7 @@ return function(): Frame
 										TextScaled = true,
 										LayoutOrder = 4,
 										TextColor3 = studioColors.MainText,
-										Size = UDim2.new(0.675, 0, 0, 25),
+										Size = UDim2.new(0.5, 0, 0, 25),
 										BackgroundTransparency = 1,
 										TextXAlignment = Enum.TextXAlignment.Left,
 
@@ -324,6 +325,28 @@ return function(): Frame
 											},
 										},
 									},
+
+									-- Find the attribute type and create the option
+									Flux(function(): ()
+										local attributeType = a0:GetAttribute(index:get())
+										local content = TypesDirectory[type(attributeType)]
+
+										if not content and typeof(content) ~= "function" then
+											return
+										end
+										-- Retry
+										return NEW("Frame") {
+											Size = UDim2.new(0.3, 0, 0, 20),
+											LayoutOrder = 5,
+											BorderSizePixel = 2,
+											BorderColor3 = studioColors.Border,
+											BackgroundTransparency = 1,
+
+											{
+												content(a0, index),
+											},
+										}
+									end),
 								},
 							}
 						end),

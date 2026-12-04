@@ -6,11 +6,13 @@ const NEW = Flux.new
 const BOOLEAN_SIZE = 15
 
 return function(register): ()
-	register("boolean", function(instance: Instance): TextButton
-		local node = searchValue:get()
+	register("boolean", function(instance: Instance, searchVal: Flux.Node<string?>): TextButton
+		local node = if searchVal then searchVal:get() else searchValue:get()
 		local status = Flux(instance, `${node}`)
 
 		return NEW("TextButton") {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.fromScale(1, 0.5),
 			BackgroundColor3 = studioColors.BooleanColor,
 			BackgroundTransparency = Flux(function(): number
 				return if status() then 0.15 else 1

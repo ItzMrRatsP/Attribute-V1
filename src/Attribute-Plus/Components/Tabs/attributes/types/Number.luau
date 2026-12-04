@@ -5,8 +5,8 @@ local studioColors = require(script.Parent.Parent.Parent.Parent.Parent.Modules.s
 const NEW = Flux.new
 
 return function(register): ()
-	register("number", function(instance: Instance): TextBox
-		const key = searchValue:get() :: Flux.Node<string>
+	register("number", function(instance: Instance, searchVal: Flux.Node<string?>): TextBox
+		const key = if searchVal then searchVal:get() else searchValue:get() :: Flux.Node<string>
 		const text = Flux(instance, `${key}`) :: Flux.Node<string>
 		const placeHolder = Flux(instance, `${key}`) -- Won't change
 

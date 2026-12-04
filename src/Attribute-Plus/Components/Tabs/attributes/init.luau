@@ -194,6 +194,7 @@ return function(): Frame
 											AutomaticSize = Flux(function(): Enum.AutomaticSize
 												local node = settings()
 												return if node.expandStrings
+														and typeOfNode:get() == "string"
 													then Enum.AutomaticSize.Y
 													else Enum.AutomaticSize.None
 											end),

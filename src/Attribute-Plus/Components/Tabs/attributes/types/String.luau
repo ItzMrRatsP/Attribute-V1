@@ -5,11 +5,11 @@ local studioColors = require(script.Parent.Parent.Parent.Parent.Parent.Modules.s
 const NEW = Flux.new
 
 return function(register): ()
-	register("string", function(instance: Instance): TextBox
-		local node = searchValue:get()
+	register("string", function(instance: Instance, searchVal: Flux.Node<string?>): TextBox
+		local node = if searchVal then searchVal:get() else searchValue:get()
 		local text = Flux(instance, `${node}`)
 		local placeHolderValue = Flux(function()
-			return instance:GetAttribute(searchValue())
+			return instance:GetAttribute(node)
 		end)
 
 		local function onTextFocusLost(pressed: boolean)
