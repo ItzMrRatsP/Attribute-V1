@@ -272,7 +272,7 @@ return function(): Frame
 						FOR_PAIRS(value, function(a0): Frame
 							a0 = a0:get()
 							return NEW("Frame") {
-								Size = UDim2.new(0.95, 0, 0, 45),
+								Size = UDim2.new(0.95, 0, 0, 30),
 								BackgroundColor3 = studioColors.BackgroundColor,
 
 								{
@@ -315,7 +315,7 @@ return function(): Frame
 										TextScaled = true,
 										LayoutOrder = 4,
 										TextColor3 = studioColors.MainText,
-										Size = UDim2.new(0.5, 0, 0, 25),
+										Size = UDim2.new(0.45, 0, 0, 25),
 										BackgroundTransparency = 1,
 										TextXAlignment = Enum.TextXAlignment.Left,
 
@@ -336,7 +336,7 @@ return function(): Frame
 										end
 										-- Retry
 										return NEW("Frame") {
-											Size = UDim2.new(0.3, 0, 0, 20),
+											Size = UDim2.new(0.3, 0, 0, 15),
 											LayoutOrder = 5,
 											BorderSizePixel = 2,
 											BorderColor3 = studioColors.Border,

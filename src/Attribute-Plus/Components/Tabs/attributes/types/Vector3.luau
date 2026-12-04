@@ -7,7 +7,6 @@ const LIST = Flux.list
 
 return function(register): ()
 	register(`vector`, function(instance: Instance, searchVal: Flux.Node<string?>): { TextBox }
-		-- Return x/y/z options!
 		const node = if searchVal then searchVal:get() else searchValue:get()
 
 		-- DEFAULT
