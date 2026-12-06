@@ -33,8 +33,8 @@ local widget = plugin:CreateDockWidgetPluginGuiAsync(
 		false,
 		meta.widgetSize.x,
 		meta.widgetSize.y,
-		meta.widgetSize.x,
-		meta.widgetSize.y
+		meta.minWidgetSize.x,
+		meta.minWidgetSize.y
 	)
 )
 

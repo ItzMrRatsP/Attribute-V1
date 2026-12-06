@@ -179,7 +179,7 @@ return function(): Frame
 
 									{
 										NEW("UIListLayout") {
-											Padding = UDim.new(0.035, 0),
+											Padding = UDim.new(0, 8),
 											FillDirection = Enum.FillDirection.Horizontal,
 											HorizontalAlignment = Enum.HorizontalAlignment.Left,
 											VerticalAlignment = Enum.VerticalAlignment.Center,
@@ -187,13 +187,14 @@ return function(): Frame
 										},
 
 										NEW("UIPadding") {
-											PaddingLeft = UDim.new(0, 15),
+											PaddingLeft = UDim.new(0, 12),
+											PaddingRight = UDim.new(0, 12),
 											PaddingTop = UDim.new(0, 4),
 											PaddingBottom = UDim.new(0, 4),
 										},
 
 										NEW("Frame") {
-											Size = UDim2.new(0.3, 0, 0, 20),
+											Size = UDim2.new(0.4, 0, 0, 22),
 											AutomaticSize = Flux(function(): Enum.AutomaticSize
 												local node = settings()
 												local currentType = typeOfNode:get()
@@ -205,11 +206,17 @@ return function(): Frame
 													else Enum.AutomaticSize.None
 											end),
 											LayoutOrder = 3,
-											BorderSizePixel = 2,
-											BorderColor3 = studioColors.Border,
 											BackgroundTransparency = 1,
 
 											{
+												Flux.sizeConstraint {
+													minWidth = 72,
+													maxWidth = 190,
+												},
+												NEW("UIFlexItem") {
+													FlexMode = Enum.UIFlexMode.Shrink,
+													ShrinkRatio = 1,
+												},
 												Flux(function(): ()
 													-- Reactive
 													local node = typeOfNode()
@@ -222,18 +229,16 @@ return function(): Frame
 
 										NEW("TextLabel") {
 											Text = name,
-											TextScaled = true,
+											TextSize = 14,
+											TextTruncate = Enum.TextTruncate.AtEnd,
 											LayoutOrder = 2,
-											-- Position = UDim2.fromScale(X_PADDING, 0),
 											TextColor3 = studioColors.MainText,
-											Size = UDim2.new(0.55, 0, 0, 25),
+											Size = UDim2.new(0, 0, 0, 22),
 											BackgroundTransparency = 1,
 											TextXAlignment = Enum.TextXAlignment.Left,
 
 											{
-												NEW("UITextSizeConstraint") {
-													MaxTextSize = 20,
-												},
+												Flux.flex("fill"),
 											},
 										},
 

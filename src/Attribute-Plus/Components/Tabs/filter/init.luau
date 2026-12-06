@@ -7,6 +7,7 @@ local collector = require(script.Parent.Parent.Parent.Helpers.collector)
 local directory = require(script.Parent.Parent.Parent.Modules.searchPath)
 local getTotal = require(script.Parent.Parent.Parent.Helpers.getTotal)
 local scaleContent = require(script.Parent.Parent.Parent.Helpers.scaleContent)
+local settings = require(script.Parent.Parent.Parent.Modules.settings)
 local studioColors = require(script.Parent.Parent.Parent.Modules.studioColors)
 
 const NEW = Flux.new
@@ -20,7 +21,7 @@ local OVER_HEAD_SIZE = 30
 local PADDING = 10
 const FRAME_SIZE_Y = 300
 
-const ATTRIBUTE_ICON = StudioService:GetClassIcon("Workspace")
+const ATTRIBUTE_ICON = StudioService:GetClassIcon("FluidForceSensor")
 
 -- Create Filter Tab
 return function(): Frame
@@ -192,12 +193,20 @@ return function(): Frame
 					verticalAlign = Enum.VerticalAlignment.Top,
 				}
 
+				const innerContentSize = scaleContent(v2, 0)
+
 				const MAIN_FRAME = NEW("Frame") {
-					Size = UDim2.new(0.9, 0, 0, FRAME_SIZE_Y),
+					Size = Flux(function(): UDim2
+						local contentY = innerContentSize().Y.Offset
+						local cardHeight =
+							math.clamp(contentY + OVER_HEAD_SIZE, OVER_HEAD_SIZE + 50, FRAME_SIZE_Y)
+						return UDim2.new(0.95, 0, 0, cardHeight)
+					end),
 					BorderColor3 = studioColors.Border,
 					BorderSizePixel = 2,
 					BackgroundColor3 = studioColors.BackgroundColor,
 					BackgroundTransparency = 0.5,
+					ClipsDescendants = true,
 
 					{
 						NEW("Frame") {
@@ -206,17 +215,12 @@ return function(): Frame
 							Size = UDim2.new(1, 0, 0, OVER_HEAD_SIZE),
 
 							{
-								-- PADDING
+								Flux.padding { left = 12, right = 12 },
 								LIST {
+									gap = UDim.new(0, 8),
 									direction = Enum.FillDirection.Horizontal,
 									horizontalAlign = Enum.HorizontalAlignment.Left,
 									verticalAlign = Enum.VerticalAlignment.Center,
-								},
-
-								NEW("Frame") {
-									BackgroundTransparency = 1,
-									Size = UDim2.new(0, 15, 1, 0),
-									LayoutOrder = 0,
 								},
 
 								NEW("ImageLabel") {
@@ -226,25 +230,18 @@ return function(): Frame
 									LayoutOrder = 1,
 								},
 
-								NEW("Frame") {
-									BackgroundTransparency = 1,
-									Size = UDim2.new(0, 10, 1, 0),
-									LayoutOrder = 2,
-								},
-
 								NEW("TextLabel") {
 									Text = index,
-									TextScaled = true,
-									LayoutOrder = 3,
+									TextSize = 15,
+									TextTruncate = Enum.TextTruncate.AtEnd,
+									LayoutOrder = 2,
 									TextColor3 = studioColors.MainText,
-									Size = UDim2.new(0.675, 0, 0, 25),
+									Size = UDim2.new(0, 0, 0, 22),
 									BackgroundTransparency = 1,
 									TextXAlignment = Enum.TextXAlignment.Left,
 
 									{
-										NEW("UITextSizeConstraint") {
-											MaxTextSize = 20,
-										},
+										Flux.flex("fill"),
 									},
 								},
 							},
@@ -260,7 +257,7 @@ return function(): Frame
 					BorderSizePixel = 0,
 
 					CanvasSize = Flux(function(): any
-						return scaleContent(v2, 0)()
+						return innerContentSize()
 					end),
 
 					Position = UDim2.fromOffset(0, OVER_HEAD_SIZE),
@@ -269,36 +266,38 @@ return function(): Frame
 
 					{
 						v2,
-						FOR_PAIRS(value, function(a0): Frame
-							a0 = a0:get()
+						FOR_PAIRS(value, function(instNode, attrValNode): Frame
+							local a0 = instNode:get()
+							local instanceName = Flux.property(a0, "Name")
+							local attrTypeNode = Flux(function(): string
+								local currentVal = if Flux.isNode(attrValNode)
+									then attrValNode()
+									else a0:GetAttribute(index:get())
+								return typeof(currentVal)
+							end)
+
 							return NEW("Frame") {
-								Size = UDim2.new(0.95, 0, 0, 30),
+								Size = UDim2.new(0.95, 0, 0, 32),
 								AutomaticSize = Enum.AutomaticSize.Y,
 								BackgroundColor3 = studioColors.BackgroundColor,
 
 								{
-									NEW("UIPadding") {
-										PaddingTop = UDim.new(0, 4),
-										PaddingBottom = UDim.new(0, 4),
+									Flux.padding {
+										left = 10,
+										right = 10,
+										top = 5,
+										bottom = 5,
 									},
 									NEW("UIStroke") {
 										Color = studioColors.Border,
 										LineJoinMode = Enum.LineJoinMode.Round,
 										Thickness = 2,
 									},
-									-- NEW("UICorner") {
-									-- 	CornerRadius = UDim.new(0, 6),
-									-- },
 									LIST {
 										direction = Enum.FillDirection.Horizontal,
-										gap = UDim.new(0, 5),
+										gap = UDim.new(0, 8),
 										verticalAlign = Enum.VerticalAlignment.Center,
 										horizontalAlign = Enum.HorizontalAlignment.Left,
-									},
-									NEW("Frame") {
-										BackgroundTransparency = 1,
-										Size = UDim2.new(0, 10, 0, 20),
-										LayoutOrder = 1,
 									},
 
 									-- CONTENT
@@ -306,58 +305,57 @@ return function(): Frame
 										BackgroundTransparency = 1,
 										Image = StudioService:GetClassIcon(a0.ClassName).Image,
 										Size = UDim2.fromOffset(15, 15),
-										LayoutOrder = 2,
-									},
-
-									NEW("Frame") {
-										BackgroundTransparency = 1,
-										Size = UDim2.new(0, 10, 0, 20),
-										LayoutOrder = 3,
+										LayoutOrder = 1,
 									},
 
 									NEW("TextLabel") {
-										Text = a0.Name,
-										TextScaled = true,
-										LayoutOrder = 4,
+										Text = instanceName,
+										TextSize = 14,
+										TextTruncate = Enum.TextTruncate.AtEnd,
+										LayoutOrder = 2,
 										TextColor3 = studioColors.MainText,
-										Size = UDim2.new(0.45, 0, 0, 25),
+										Size = UDim2.new(0, 0, 0, 22),
 										BackgroundTransparency = 1,
 										TextXAlignment = Enum.TextXAlignment.Left,
 
 										{
-											NEW("UITextSizeConstraint") {
-												MaxTextSize = 20,
-											},
+											Flux.flex("fill"),
 										},
 									},
 
-									-- Find the attribute type and create the option
-									Flux(function(): ()
-										local attributeValue = a0:GetAttribute(index:get())
-										local attrType = typeof(attributeValue)
-										local content = TypesDirectory[attrType]
-
-										if not content and typeof(content) ~= "function" then
-											return
-										end
-										-- Retry
-										return NEW("Frame") {
-											Size = UDim2.new(0.35, 0, 0, 20),
-											AutomaticSize = if attrType == "Vector3"
+									-- Value editor container (never overflows row frame)
+									NEW("Frame") {
+										Size = UDim2.new(0.42, 0, 0, 22),
+										AutomaticSize = Flux(function(): Enum.AutomaticSize
+											local cfg = settings()
+											local attrType = attrTypeNode()
+											return if (cfg.expandStrings and attrType == "string")
+													or attrType == "Vector3"
 													or attrType == "vector"
 													or attrType == "CFrame"
 												then Enum.AutomaticSize.Y
-												else Enum.AutomaticSize.None,
-											LayoutOrder = 5,
-											BorderSizePixel = 2,
-											BorderColor3 = studioColors.Border,
-											BackgroundTransparency = 1,
+												else Enum.AutomaticSize.None
+										end),
+										LayoutOrder = 3,
+										BackgroundTransparency = 1,
 
-											{
-												content(a0, index),
+										{
+											Flux.sizeConstraint {
+												minWidth = 72,
+												maxWidth = 190,
 											},
-										}
-									end),
+											NEW("UIFlexItem") {
+												FlexMode = Enum.UIFlexMode.Shrink,
+												ShrinkRatio = 1,
+											},
+											Flux(function(): any
+												local attrType = attrTypeNode()
+												local content = TypesDirectory[attrType]
+												if typeof(content) ~= "function" then return nil end
+												return content(a0, index)
+											end),
+										},
+									},
 								},
 							}
 						end),
