@@ -201,7 +201,11 @@ return function(): Frame
 												return if (node.expandStrings and currentType == "string")
 														or currentType == "Vector3"
 														or currentType == "vector"
+														or currentType == "Vector2"
 														or currentType == "CFrame"
+														or currentType == "UDim"
+														or currentType == "UDim2"
+														or currentType == "NumberRange"
 													then Enum.AutomaticSize.Y
 													else Enum.AutomaticSize.None
 											end),

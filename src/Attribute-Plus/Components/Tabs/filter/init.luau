@@ -332,7 +332,11 @@ return function(): Frame
 											return if (cfg.expandStrings and attrType == "string")
 													or attrType == "Vector3"
 													or attrType == "vector"
+													or attrType == "Vector2"
 													or attrType == "CFrame"
+													or attrType == "UDim"
+													or attrType == "UDim2"
+													or attrType == "NumberRange"
 												then Enum.AutomaticSize.Y
 												else Enum.AutomaticSize.None
 										end),

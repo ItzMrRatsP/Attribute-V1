@@ -74,8 +74,10 @@ function vectorInputUtil.createAxisRow<T>(
 	layoutOrder: number,
 	valueNode: Flux.Node<T>,
 	getAxis: (val: T) -> number,
-	onAxisCommit: (num: number) -> ()
+	onAxisCommit: (num: number) -> (),
+	labelWidth: number?
 ): Frame
+	local width = labelWidth or 16
 	return NEW("Frame") {
 		Size = UDim2.new(1, 0, 0, 18),
 		BackgroundTransparency = 1,
@@ -83,17 +85,17 @@ function vectorInputUtil.createAxisRow<T>(
 
 		{
 			NEW("TextLabel") {
-				Size = UDim2.fromOffset(16, 18),
+				Size = UDim2.fromOffset(width, 18),
 				BackgroundTransparency = 1,
 				Text = label,
-				TextSize = 13,
+				TextSize = 12,
 				TextColor3 = studioColors.SubText,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			},
 			vectorInputUtil.createSyncedTextBox {
 				valueNode = valueNode,
-				position = UDim2.fromOffset(18, 0),
-				size = UDim2.new(1, -18, 1, 0),
+				position = UDim2.fromOffset(width + 2, 0),
+				size = UDim2.new(1, -(width + 2), 1, 0),
 				textSize = 13,
 				format = function(val: T): string
 					return vectorInputUtil.formatNumber(getAxis(val))
