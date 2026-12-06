@@ -6,6 +6,8 @@ const LIST = Flux.list
 
 local vectorInputUtil = {}
 
+const SIZE = 10.5
+
 function vectorInputUtil.formatNumber(num: number): string
 	local rounded = math.round(num * 1000) / 1000
 	if rounded == 0 then rounded = 0 end
@@ -143,14 +145,22 @@ function vectorInputUtil.createExpandableField(
 				LayoutOrder = 1,
 
 				{
-					NEW("TextButton") {
-						Size = UDim2.fromOffset(16, 20),
+					NEW("ImageButton") {
+						Position = UDim2.fromScale(0, 0.5),
+						AnchorPoint = Vector2.new(0, 0.5),
+						Size = UDim2.fromOffset(SIZE, SIZE),
 						BackgroundTransparency = 1,
-						TextColor3 = studioColors.SubText,
-						TextSize = 13,
-						Text = function(): string
-							return if expanded() then "▾" else "▸"
-						end,
+						ImageColor3 = Color3.fromRGB(255, 255, 255),
+						Image = Flux(function(): string
+							return if expanded()
+								then "rbxassetid://112515660895697"
+								else "rbxassetid://76126806922095"
+						end),
+						-- TextColor3 = studioColors.SubText,
+						-- TextSize = 13,
+						-- Text = function(): string
+						-- 	return if expanded() then "▾" else "▸"
+						-- end,
 						Activated = function(): ()
 							expanded:set(not expanded:peek())
 						end,
