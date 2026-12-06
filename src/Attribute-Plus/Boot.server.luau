@@ -48,7 +48,7 @@ EDIT(widget) {
 
 local extraWidgetGui = plugin:CreateDockWidgetPluginGuiAsync(
 	"Attributes_Extra_Widget",
-	DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Float, false, true, 260, 310, 220, 260)
+	DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Float, false, true, 360, 350, 280, 310)
 )
 extraWidget.widget = extraWidgetGui
 
@@ -56,6 +56,7 @@ EDIT(extraWidgetGui) {
 	Title = extraWidget.title,
 	Enabled = Flux.model(extraWidget.enabled),
 	{
+		extraWidget.createDragShield(),
 		Flux.new("Frame") {
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = studioColors.BackgroundColor,
