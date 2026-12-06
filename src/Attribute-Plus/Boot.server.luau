@@ -3,11 +3,13 @@ local Flux = require(script.Parent.Packages.Flux)
 local collection = require(script.Parent.Modules.collection)
 local defaultSettings = require(script.Parent.Modules.defaultSettings)
 local enabled = require(script.Parent.Modules.enabled)
+local extraWidget = require(script.Parent.Modules.extraWidget)
 local logger = require(script.Parent.Helpers.logger)
 local meta = require(script.Parent.Modules.meta)
 local mouse = require(script.Parent.Modules.mouse)
 local root = require(script.Parent.Components.main)
 local settings = require(script.Parent.Modules.settings)
+local studioColors = require(script.Parent.Modules.studioColors)
 
 const SETTING_KEY = "Attribute_Plus_Test_002"
 const TOOL_BAR = plugin:CreateToolbar(meta.name)
@@ -44,6 +46,31 @@ EDIT(widget) {
 	{ root() }, -- Parent the root inside of the widget
 }
 
+local extraWidgetGui = plugin:CreateDockWidgetPluginGuiAsync(
+	"Attributes_Extra_Widget",
+	DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Float, false, true, 260, 310, 220, 260)
+)
+extraWidget.widget = extraWidgetGui
+
+EDIT(extraWidgetGui) {
+	Title = extraWidget.title,
+	Enabled = Flux.model(extraWidget.enabled),
+	{
+		Flux.new("Frame") {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = studioColors.BackgroundColor,
+			BackgroundTransparency = 0,
+			{
+				Flux.padding(10),
+				Flux.showKeyed(extraWidget.session, function(getSession)
+					local current = getSession()
+					return if current then current.render() else nil
+				end),
+			},
+		},
+	},
+}
+
 const PRE_RENDER_CONNECTION = RunService.PreRender:Connect(function(a0: number)
 	local relative = widget:GetRelativeMousePosition()
 	local absSize = widget.AbsoluteSize
@@ -65,6 +92,7 @@ local function onPluginRemoved(): ()
 	logger("plugin_destroyed")
 
 	widget:Destroy()
+	extraWidgetGui:Destroy()
 	collection:Destroy()
 	PRE_RENDER_CONNECTION:Disconnect()
 end

@@ -1,7 +1,7 @@
 local Flux = require(script.Parent.Parent.Packages.Flux)
 local attributes = require(script.Parent.Tabs.attributes)
 local config = require(script.Parent.Tabs.config)
-local filter = require(script.Parent.Tabs.filter)
+-- local filter = require(script.Parent.Tabs.filter)
 local options = require(script.Parent.options)
 local studioColors = require(script.Parent.Parent.Modules.studioColors)
 local tab = require(script.Parent.tab)
@@ -18,7 +18,7 @@ return function(): Frame
 			options(),
 			tab {
 				{ id = "Find", component = attributes },
-				{ id = "Advanced", component = filter },
+				-- { id = "Advanced", component = filter },
 				{ id = "Configs", component = config },
 			},
 		},

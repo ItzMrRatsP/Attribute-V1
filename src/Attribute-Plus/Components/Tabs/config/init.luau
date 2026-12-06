@@ -3,7 +3,6 @@ local settings = require(script.Parent.Parent.Parent.Modules.settings)
 local settingsDirectory = require(script.settingsDirectory)
 local settingsDisplayString = require(script.Parent.Parent.Parent.Modules.settingsDisplayString)
 local studioColors = require(script.Parent.Parent.Parent.Modules.studioColors)
-local version = require(script.Parent.Parent.Parent.Modules.version)
 
 const NEW = Flux.new
 const SPRING = Flux.spring

@@ -273,9 +273,14 @@ return function(): Frame
 							a0 = a0:get()
 							return NEW("Frame") {
 								Size = UDim2.new(0.95, 0, 0, 30),
+								AutomaticSize = Enum.AutomaticSize.Y,
 								BackgroundColor3 = studioColors.BackgroundColor,
 
 								{
+									NEW("UIPadding") {
+										PaddingTop = UDim.new(0, 4),
+										PaddingBottom = UDim.new(0, 4),
+									},
 									NEW("UIStroke") {
 										Color = studioColors.Border,
 										LineJoinMode = Enum.LineJoinMode.Round,
@@ -292,7 +297,7 @@ return function(): Frame
 									},
 									NEW("Frame") {
 										BackgroundTransparency = 1,
-										Size = UDim2.new(0, 10, 1, 0),
+										Size = UDim2.new(0, 10, 0, 20),
 										LayoutOrder = 1,
 									},
 
@@ -306,7 +311,7 @@ return function(): Frame
 
 									NEW("Frame") {
 										BackgroundTransparency = 1,
-										Size = UDim2.new(0, 10, 1, 0),
+										Size = UDim2.new(0, 10, 0, 20),
 										LayoutOrder = 3,
 									},
 
@@ -328,15 +333,21 @@ return function(): Frame
 
 									-- Find the attribute type and create the option
 									Flux(function(): ()
-										local attributeType = a0:GetAttribute(index:get())
-										local content = TypesDirectory[type(attributeType)]
+										local attributeValue = a0:GetAttribute(index:get())
+										local attrType = typeof(attributeValue)
+										local content = TypesDirectory[attrType]
 
 										if not content and typeof(content) ~= "function" then
 											return
 										end
 										-- Retry
 										return NEW("Frame") {
-											Size = UDim2.new(0.3, 0, 0, 15),
+											Size = UDim2.new(0.35, 0, 0, 20),
+											AutomaticSize = if attrType == "Vector3"
+													or attrType == "vector"
+													or attrType == "CFrame"
+												then Enum.AutomaticSize.Y
+												else Enum.AutomaticSize.None,
 											LayoutOrder = 5,
 											BorderSizePixel = 2,
 											BorderColor3 = studioColors.Border,

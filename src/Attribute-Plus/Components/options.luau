@@ -136,7 +136,7 @@ return function(): Frame
 					-- TODO FIRST
 					for v in selection do
 						-- Compare types
-						if type(v:GetAttribute(attributeNode)) ~= type(copiedNode) then
+						if typeof(v:GetAttribute(attributeNode)) ~= typeof(copiedNode) then
 							v:SetAttribute(attributeNode, nil)
 							task.delay(SHORT_REMOVE_YIELD, function(): ()
 								v:SetAttribute(attributeNode, copiedNode)
@@ -150,7 +150,7 @@ return function(): Frame
 					local target = targetInstance:get() :: Instance
 					if target then
 						local prev = target:GetAttribute(attributeNode)
-						if type(prev) ~= type(copiedNode) then
+						if typeof(prev) ~= typeof(copiedNode) then
 							target:SetAttribute(attributeNode, nil)
 							task.delay(SHORT_REMOVE_YIELD, function()
 								target:SetAttribute(attributeNode, copiedNode)

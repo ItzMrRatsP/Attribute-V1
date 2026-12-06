@@ -1,124 +1,72 @@
 local Flux = require(script.Parent.Parent.Parent.Parent.Parent.Packages.Flux)
 local searchValue = require(script.Parent.Parent.Parent.Parent.Parent.Modules.searchValue)
-local studioColors = require(script.Parent.Parent.Parent.Parent.Parent.Modules.studioColors)
+local vectorInputUtil =
+	require(script.Parent.Parent.Parent.Parent.Parent.Modules.Util.vectorInputUtil)
 
-const NEW = Flux.new
-const LIST = Flux.list
+const function coerceVector(val: unknown): Vector3
+	return if typeof(val) == "Vector3" then val else Vector3.zero
+end
 
-return function(register): ()
-	register(`vector`, function(instance: Instance, searchVal: Flux.Node<string?>): { TextBox }
-		const node = if searchVal then searchVal:get() else searchValue:get()
+const function buildVectorComponent(instance: Instance, searchVal: Flux.Node<string?>): Frame
+	const node = if searchVal then searchVal:get() else searchValue:get()
+	const valNode = Flux(instance, `${node}`)
 
-		-- DEFAULT
-		const Val = Flux(instance, `${node}`)
-		const Axis = Flux(function(): Vector3
-			local val = Val:get()
-			return tostring(val) or "0, 0, 0"
-		end)
+	const function getCurrent(): Vector3
+		return coerceVector(valNode:peek())
+	end
 
-		const function pattern(str: string): (string, number)
-			return string.gsub(str, "%D", "") -- Digits - number
-		end
-
-		local function applyPosition(pressed: boolean)
-			if not pressed then return end
-			local splitAxis = Axis:get():split(",")
-			if
-				(splitAxis[1] == "" or splitAxis[2] == "")
-				or (splitAxis[2] == nil and splitAxis[3] == nil)
-			then
-				local int = if splitAxis[1] ~= "" then pattern(splitAxis[1]) else "0"
-				if not int or int == "" then
-					instance:SetAttribute(node, vector.zero)
-					return
-				end
-				instance:SetAttribute(node, vector.one * tonumber(int))
+	const headerBox = vectorInputUtil.createSyncedTextBox {
+		valueNode = valNode,
+		position = UDim2.fromOffset(18, 0),
+		size = UDim2.new(1, -18, 1, 0),
+		textSize = 14,
+		format = function(val: unknown): string
+			local vec = coerceVector(val)
+			local x = vectorInputUtil.formatNumber(vec.X)
+			local y = vectorInputUtil.formatNumber(vec.Y)
+			local z = vectorInputUtil.formatNumber(vec.Z)
+			return `{x}, {y}, {z}`
+		end,
+		onCommit = function(rawText: string): ()
+			local parts = vectorInputUtil.splitParts(rawText)
+			if #parts <= 1 or (parts[2] == "" and parts[3] == nil) then
+				local num = vectorInputUtil.parseNumber(parts[1], 0)
+				instance:SetAttribute(node, Vector3.one * num)
 			else
-				local x, y, z =
-					pattern(splitAxis[1] or "0"),
-					pattern(splitAxis[2] or "0"),
-					pattern(splitAxis[3] or "0")
-
-				instance:SetAttribute(node, vector.create(tonumber(x), tonumber(y), tonumber(z)))
+				local cur = getCurrent()
+				local x = vectorInputUtil.parseNumber(parts[1], cur.X)
+				local y = vectorInputUtil.parseNumber(parts[2], cur.Y)
+				local z = vectorInputUtil.parseNumber(parts[3], cur.Z)
+				instance:SetAttribute(node, Vector3.new(x, y, z))
 			end
-		end
+		end,
+	}
 
+	return vectorInputUtil.createExpandableField(headerBox, function(): { Instance }
 		return {
-			-- LIST
-			LIST {
-				gap = UDim.new(0, 5),
-				direction = Enum.FillDirection.Horizontal,
-				horizontalAlign = Enum.HorizontalAlignment.Right,
-				verticalAlign = Enum.VerticalAlignment.Top,
-			},
-
-			-- X Axis
-			NEW("TextBox") {
-				TextWrapped = true,
-				TextSize = 15,
-				ClearTextOnFocus = false,
-				TextColor3 = studioColors.MainText,
-				PlaceholderColor3 = studioColors.DimmedText,
-				LayoutOrder = 1,
-				BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 1, 0),
-
-				Text = Flux.model(Axis),
-				FocusLost = applyPosition,
-
-				{
-					-- NEW("TextLabel") {
-					-- 	Position = UDim2.fromOffset(0, -ADDRESS_SIZE + 5),
-					-- 	Text = "X",
-					-- 	TextScaled = true,
-					-- 	TextColor3 = studioColors.SubText,
-					-- 	Size = UDim2.new(1, 0, 0, ADDRESS_SIZE),
-					-- 	TextTransparency = 0.45,
-					-- 	BackgroundTransparency = 1,
-					-- 	TextXAlignment = Enum.TextXAlignment.Center,
-					-- },
-					NEW("UIStroke") {
-						ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-						Transparency = 0.45,
-						Color = studioColors.Button,
-						Thickness = 2,
-					},
-				},
-			},
-			-- NEW("TextBox") {
-			-- 	TextWrapped = true,
-			-- 	TextSize = 15,
-			-- 	ClearTextOnFocus = false,
-			-- 	TextColor3 = studioColors.MainText,
-			-- 	PlaceholderColor3 = studioColors.DimmedText,
-			-- 	BackgroundTransparency = 1,
-			-- 	Size = UDim2.new(0, 45, 1, 0),
-
-			-- 	--// Two way sync again
-			-- 	Text = Flux.model(Y),
-			-- 	FocusLost = applyPosition,
-			-- 	LayoutOrder = 2,
-
-			-- 	{
-			-- 		NEW("TextLabel") {
-			-- 			Position = UDim2.fromOffset(0, -ADDRESS_SIZE + 5),
-			-- 			Text = "Y",
-			-- 			TextScaled = true,
-			-- 			TextColor3 = studioColors.MainText,
-			-- 			Size = UDim2.new(1, 0, 0, ADDRESS_SIZE),
-			-- 			TextTransparency = 0.45,
-			-- 			BackgroundTransparency = 1,
-			-- 			TextXAlignment = Enum.TextXAlignment.Center,
-			-- 		},
-
-			-- 		NEW("UIStroke") {
-			-- 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			-- 			Transparency = 0.45,
-			-- 			Color = studioColors.Button,
-			-- 			Thickness = 2,
-			-- 		},
-			-- 	},
-			-- },
+			vectorInputUtil.createAxisRow("X", 1, valNode, function(val: unknown): number
+				return coerceVector(val).X
+			end, function(x: number): ()
+				local cur = getCurrent()
+				instance:SetAttribute(node, Vector3.new(x, cur.Y, cur.Z))
+			end),
+			vectorInputUtil.createAxisRow("Y", 2, valNode, function(val: unknown): number
+				return coerceVector(val).Y
+			end, function(y: number): ()
+				local cur = getCurrent()
+				instance:SetAttribute(node, Vector3.new(cur.X, y, cur.Z))
+			end),
+			vectorInputUtil.createAxisRow("Z", 3, valNode, function(val: unknown): number
+				return coerceVector(val).Z
+			end, function(z: number): ()
+				local cur = getCurrent()
+				instance:SetAttribute(node, Vector3.new(cur.X, cur.Y, z))
+			end),
 		}
 	end)
+end
+
+return function(register): ()
+	register("Vector3", buildVectorComponent)
+	register("vector", buildVectorComponent)
 end

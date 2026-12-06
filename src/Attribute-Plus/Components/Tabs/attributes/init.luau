@@ -92,7 +92,7 @@ return function(): Frame
 							return value:GetAttribute(searchValue())
 						end)
 						local typeOfNode = Flux(function()
-							return type(valueOfNode())
+							return typeof(valueOfNode())
 						end)
 
 						return NEW("TextButton") {
@@ -173,7 +173,8 @@ return function(): Frame
 								},
 
 								NEW("Frame") {
-									Size = UDim2.fromScale(1, 1),
+									AutomaticSize = Enum.AutomaticSize.Y,
+									Size = UDim2.new(1, 0, 0, Y_SIZE),
 									BackgroundTransparency = 1,
 
 									{
@@ -187,14 +188,19 @@ return function(): Frame
 
 										NEW("UIPadding") {
 											PaddingLeft = UDim.new(0, 15),
+											PaddingTop = UDim.new(0, 4),
+											PaddingBottom = UDim.new(0, 4),
 										},
 
 										NEW("Frame") {
-											Size = UDim2.new(0.2, 0, 0, 20),
+											Size = UDim2.new(0.3, 0, 0, 20),
 											AutomaticSize = Flux(function(): Enum.AutomaticSize
 												local node = settings()
-												return if node.expandStrings
-														and typeOfNode:get() == "string"
+												local currentType = typeOfNode:get()
+												return if (node.expandStrings and currentType == "string")
+														or currentType == "Vector3"
+														or currentType == "vector"
+														or currentType == "CFrame"
 													then Enum.AutomaticSize.Y
 													else Enum.AutomaticSize.None
 											end),
@@ -220,7 +226,7 @@ return function(): Frame
 											LayoutOrder = 2,
 											-- Position = UDim2.fromScale(X_PADDING, 0),
 											TextColor3 = studioColors.MainText,
-											Size = UDim2.new(0.65, 0, 0, 25),
+											Size = UDim2.new(0.55, 0, 0, 25),
 											BackgroundTransparency = 1,
 											TextXAlignment = Enum.TextXAlignment.Left,
 
